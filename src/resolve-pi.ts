@@ -1,0 +1,44 @@
+import { dirname, join } from 'node:path';
+
+export const PI_PACKAGE_NAME = '@earendil-works/pi-coding-agent';
+
+export type ResolvePiCliDeps = {
+  resolvePackageJson: () => string;
+  resolvePaths: () => string[] | null;
+  existsSync: (path: string) => boolean;
+};
+
+/** Build argv for the Pi CLI, always loading this package with `-e`. */
+export function buildPiArgv(packageRoot: string, userArgs: string[]): string[] {
+  const piArgs = ['-e', packageRoot];
+  if (
+    userArgs.includes('--st-doctor')
+    && !userArgs.includes('--print')
+    && !userArgs.includes('-p')
+  ) {
+    piArgs.push('--print');
+  }
+  piArgs.push(...userArgs);
+  return piArgs;
+}
+
+/** Resolve `dist/bundle/cli.js` inside the installed Pi package. */
+export function resolvePiCliPath(deps: ResolvePiCliDeps): string {
+  const packageJsonPath = resolvePiPackageJson(deps);
+  return join(dirname(packageJsonPath), 'dist/bundle/cli.js');
+}
+
+function resolvePiPackageJson(deps: ResolvePiCliDeps): string {
+  try {
+    return deps.resolvePackageJson();
+  } catch (error) {
+    const code = (error as { code?: string } | null)?.code;
+    if (code !== 'ERR_PACKAGE_PATH_NOT_EXPORTED') throw error;
+  }
+
+  for (const dir of deps.resolvePaths() ?? []) {
+    const candidate = join(dir, PI_PACKAGE_NAME, 'package.json');
+    if (deps.existsSync(candidate)) return candidate;
+  }
+  throw new Error(`Cannot resolve ${PI_PACKAGE_NAME}/package.json`);
+}

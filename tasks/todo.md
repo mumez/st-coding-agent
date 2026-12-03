@@ -1,0 +1,251 @@
+# Tasks: st v0.1
+
+Source: [SPEC.md](../SPEC.md) · Plan: [plan.md](./plan.md)
+
+## Phase 1: Foundation
+
+### Task 1: Package scaffold and `bin/st`
+
+**Description:** Create TypeScript ESM package `@mumez/st` with `package.json` (private, GitHub Packages publishConfig, `pi` manifest, engines, bins), `tsconfig`, test runner, and `bin/st.js` that resolves Pi and spawns with `-e <packageRoot>` (port POC `bin/st.mjs`).
+
+**Acceptance criteria:**
+- [x] `package.json` name `@mumez/st`, `bin.st`, `keywords` includes `pi-package`, publishConfig suited to GitHub Packages
+- [x] `st --help` / spawn reaches Pi (or clear error if Pi missing)
+- [x] `tsc --noEmit` and empty/placeholder test suite run
+
+**Verification:**
+- [x] `npx tsc --noEmit`
+- [x] `npm test`
+- [x] Manual: `node bin/st.js --version` or equivalent Pi passthrough (`node dist/cli.js --version` → Pi 1.7.0)
+
+**Dependencies:** None  
+**Files likely touched:** `package.json`, `tsconfig.json`, `bin/st.js`, `extensions/smalltalk.ts` (stub), `.gitignore`, `.npmrc` example  
+**Estimated scope:** M
+
+### Task 2: MCP registration and st system prompt
+
+**Description:** Port POC MCP load/`resolveEnv`/`registerMcpServer` and `before_agent_start` st identity paragraph into TypeScript. Ship MCP config (from smalltalk-dev-plugin `.mcp.json`).
+
+**Acceptance criteria:**
+- [x] Both `smalltalk-interop` and `smalltalk-validator` register with env placeholder expansion
+- [x] System prompt appends st / st-buddy guidance
+- [x] Unit tests for `resolveEnv` / placeholders
+
+**Verification:**
+- [x] Unit tests pass
+- [x] Manual or doctor later lists MCP names (`st --help` loads extension without error; doctor listing is Task 11)
+
+**Dependencies:** Task 1  
+**Files likely touched:** `src/mcp.ts`, `extensions/smalltalk.ts`, `mcp/.mcp.json`, `src/mcp.test.ts`  
+**Estimated scope:** M
+
+### Task 3: Pin skills with `gh skill` (tags)
+
+**Description:** Add `scripts/sync-skills` and `skills.lock`. Copy skills from `mumez/smalltalk-dev-plugin` and pds skill from `mumez/pharo-dev-spaces` at chosen **tags**. Point `pi.skills` at `./skills`.
+
+**Acceptance criteria:**
+- [x] `skills/` populated; lock records repo + tag + provenance
+- [x] Sync script is documented and idempotent with `--force`
+- [x] `pi.skills` discovers bundled skills (doctor or Pi commands)
+
+**Verification:**
+- [x] Script dry-run/docs reviewed
+- [x] At least one skill directory contains `SKILL.md` (15 skills)
+
+**Dependencies:** Task 1  
+**Files likely touched:** `scripts/sync-skills.sh`, `skills.lock`, `skills/**`, `package.json`, `src/skills.lock.test.ts`, `README.md`  
+**Estimated scope:** M
+
+### Checkpoint: Foundation
+
+- [x] Package installs locally; extension stub loads
+- [x] MCP + skills wired on paper / doctor stub
+- [x] Review with human before tool ports if tags were missing and had to be created (tags existed: plugin `v2.4.1`, pds `v1.3.1`)
+
+---
+
+## Phase 2: Core tools
+
+### Task 4: `pds` tool and `/pds`
+
+**Description:** Port `pds-tool` + slash parsing + `connectSlot` interop retarget from POC to TS with injected side effects and unit tests.
+
+**Acceptance criteria:**
+- [ ] Same blocked args and `connectSlot` 1–5 behavior as POC
+- [ ] `/pds` runs tool without model and `sendMessage`s result
+- [ ] Tests cover validation and happy-path fakes
+
+**Verification:**
+- [ ] `npm test` includes pds/slash tests
+- [ ] Manual optional if `PDS_HOME` available
+
+**Dependencies:** Task 2  
+**Files likely touched:** `src/pds-tool.ts`, `src/slash-commands.ts`, `extensions/smalltalk.ts`, `tests/*.ts`  
+**Estimated scope:** M
+
+### Task 5: Workspace marker discovery
+
+**Description:** Implement upward walk collecting `.smalltalk.ston` paths and nearest `pds.json`; pure functions + tests. Wire prompt paragraph in extension (can land fully with Task 6/8).
+
+**Acceptance criteria:**
+- [ ] Walk to git root or fs root per SPEC
+- [ ] Returns absolute paths; stable ordering (nearest-first for ston list)
+- [ ] Unit tests with temp dirs
+
+**Verification:**
+- [ ] Unit tests for 0 / 1 / many ston and with/without `pds.json`
+
+**Dependencies:** Task 1  
+**Files likely touched:** `src/workspace.ts`, `tests/workspace.test.ts`  
+**Estimated scope:** S
+
+### Task 6: `smalltalkci` tool, auto-`.ston`, image settings
+
+**Description:** Port smalltalkci tool/command; add `~/.st/settings.json` + `ST_SMALLTALK_CI_IMAGE` resolution (default `Pharo64-14`); when path omitted and exactly one discovered `.ston`, use it.
+
+**Acceptance criteria:**
+- [ ] Explicit `-s` and path win; else image precedence and auto-ston rules hold
+- [ ] 0 or many stons without path → clear error
+- [ ] Unit tests for image + path resolution
+
+**Verification:**
+- [ ] `npm test`
+- [ ] Manual optional with `SMALLTALK_CI_HOME`
+
+**Dependencies:** Tasks 2, 5  
+**Files likely touched:** `src/smalltalkci-tool.ts`, `src/settings.ts`, `src/slash-commands.ts`, `extensions/smalltalk.ts`, `tests/*.ts`  
+**Estimated scope:** M
+
+### Task 7: Install commands and `~/.st` homes
+
+**Description:** Home resolution (env → `~/.st/…`); `/install-pds` and `/install-smalltalkci` clone upstream into defaults; tools use resolved homes.
+
+**Acceptance criteria:**
+- [ ] Missing home errors suggest the matching `/install-*`
+- [ ] Install refuses unsafe overwrite without confirmation
+- [ ] After install (fake git in tests), resolution succeeds
+
+**Verification:**
+- [ ] Unit tests with temp HOME
+- [ ] Manual once: real clone optional
+
+**Dependencies:** Tasks 4, 6  
+**Files likely touched:** `src/homes.ts`, `src/install-tools.ts`, `extensions/smalltalk.ts`, `tests/*.ts`  
+**Estimated scope:** M
+
+### Checkpoint: Core tools
+
+- [ ] All unit tests pass
+- [ ] pds + smalltalkci + install + workspace covered
+- [ ] Human review before branding/ACP
+
+---
+
+## Phase 3: UX, ACP, ship
+
+### Task 8: Slot footer status
+
+**Description:** On successful `connectSlot`, `ctx.ui.setStatus("st-slot", "[slotN]")`; clear when unbound/reset.
+
+**Acceptance criteria:**
+- [ ] Status set/cleared in extension wiring around pds connect
+- [ ] Key is stable `st-slot`
+
+**Verification:**
+- [ ] Manual: connect slot, see footer (or unit-level spy on setStatus if injected)
+
+**Dependencies:** Task 4  
+**Files likely touched:** `extensions/smalltalk.ts`  
+**Estimated scope:** S
+
+### Task 9: CLI welcome branding
+
+**Description:** Depend on `@codesook/pi-welcome-screen`; ship `assets/banner.txt` + st defaults; `bin/st` passes `-e` welcome only for interactive TUI (not rpc/doctor/print).
+
+**Acceptance criteria:**
+- [ ] Interactive `st` shows st-branded welcome
+- [ ] `st --mode rpc` / `--st-doctor` do not load welcome `-e`
+- [ ] Not registered on `pi install` extension-only path
+
+**Verification:**
+- [ ] Unit/logic test for “shouldLoadWelcome(argv)”
+- [ ] Manual: `st` once
+
+**Dependencies:** Task 1  
+**Files likely touched:** `bin/st.js`, `assets/banner.txt`, `assets/welcome-settings.json` (or equivalent), `package.json`  
+**Estimated scope:** M
+
+### Task 10: `st-acp` and ACP docs
+
+**Description:** Add `bin/st-acp.js` wrapping `pi-acp` with `PI_ACP_PI_COMMAND` set to absolute `st`. Document Zed / pharo-agentic-browser and slash-command limitation.
+
+**Acceptance criteria:**
+- [ ] `st-acp` on PATH after install
+- [ ] Env forces st so RPC gets package `-e`
+- [ ] README section for ACP clients
+
+**Verification:**
+- [ ] Smoke: process starts (or `--help` / import); full Zed check manual once
+- [ ] Docs mention extension slash gap
+
+**Dependencies:** Tasks 1, 2  
+**Files likely touched:** `bin/st-acp.js`, `package.json`, `README.md`  
+**Estimated scope:** M
+
+### Task 11: Doctor and isolated smoke
+
+**Description:** Expand `--st-doctor` JSON: skills, MCP, tools, resolved homes, markers, CI image. Add isolated-dir smoke script (POC drive-doctor pattern).
+
+**Acceptance criteria:**
+- [ ] Doctor JSON matches SPEC fields
+- [ ] Smoke never uses real `~/.pi`
+
+**Verification:**
+- [ ] Smoke script exits 0 in CI/local
+- [ ] `npm test`
+
+**Dependencies:** Tasks 3–7  
+**Files likely touched:** `src/doctor.ts`, `extensions/smalltalk.ts`, `scripts/drive-doctor.mjs`  
+**Estimated scope:** M
+
+### Task 12: README and GitHub Packages
+
+**Description:** User-facing README: CLI, `pi install`, ACP, install commands, settings, private install from GitHub Packages. Align `publishConfig` / `.npmrc` examples.
+
+**Acceptance criteria:**
+- [ ] Install auth steps for GitHub Packages
+- [ ] All three distribution modes documented
+- [ ] SPEC success checklist items that are doc-only checked off in PR description later
+
+**Verification:**
+- [ ] README reviewed against SPEC success criteria
+- [ ] No secrets in examples
+
+**Dependencies:** Tasks 9–11  
+**Files likely touched:** `README.md`, `.npmrc.example`, `package.json`  
+**Estimated scope:** S
+
+### Checkpoint: Complete
+
+- [ ] SPEC success criteria checklist satisfied or explicitly deferred with reason
+- [ ] Unit tests + doctor smoke green
+- [ ] Ready for private publish dry-run
+
+---
+
+## Progress
+
+| Task | Status |
+|------|--------|
+| 1 Scaffold + bin/st | done |
+| 2 MCP + prompt | done |
+| 3 Skill pins | done |
+| 4 pds | pending |
+| 5 Workspace | pending |
+| 6 smalltalkci + settings | pending |
+| 7 Install + homes | pending |
+| 8 Slot footer | pending |
+| 9 Welcome CLI | pending |
+| 10 st-acp | pending |
+| 11 Doctor smoke | pending |
+| 12 README + GH Packages | pending |

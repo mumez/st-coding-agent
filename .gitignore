@@ -1,0 +1,14 @@
+node_modules/
+dist/
+*.tsbuildinfo
+.DS_Store
+.env
+.env.*
+!.env.example
+npm-debug.log*
+.npmrc
+!/.npmrc.example
+
+
+# CLAUDE
+CLAUDE.local.md

@@ -1,0 +1,169 @@
+{
+  "generatedBy": "scripts/sync-skills.sh",
+  "sources": [
+    {
+      "repository": "mumez/smalltalk-dev-plugin",
+      "pin": "v2.4.1",
+      "skills": [
+        "smalltalk-commenter",
+        "smalltalk-debugger",
+        "smalltalk-developer",
+        "smalltalk-implementation-finder",
+        "smalltalk-usage-finder",
+        "st-buddy",
+        "st-eval",
+        "st-export",
+        "st-import",
+        "st-init",
+        "st-lint",
+        "st-setup-project",
+        "st-test",
+        "st-validate"
+      ]
+    },
+    {
+      "repository": "mumez/pharo-dev-spaces",
+      "pin": "v1.3.1",
+      "skills": [
+        "pharo-dev-spaces"
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "name": "pharo-dev-spaces",
+      "path": "skills/pharo-dev-spaces",
+      "github-repo": "https://github.com/mumez/pharo-dev-spaces",
+      "github-pinned": "v1.3.1",
+      "github-ref": "refs/tags/v1.3.1",
+      "github-tree-sha": "fdddde5de7c4d37411954376c12d510d98355032",
+      "github-path": "skills/pharo-dev-spaces"
+    },
+    {
+      "name": "smalltalk-commenter",
+      "path": "skills/smalltalk-commenter",
+      "github-repo": "https://github.com/mumez/smalltalk-dev-plugin",
+      "github-pinned": "v2.4.1",
+      "github-ref": "refs/tags/v2.4.1",
+      "github-tree-sha": "ae066fcc6d7ae5b0e84cb87e09b23fdcae7a8617",
+      "github-path": "skills/smalltalk-commenter"
+    },
+    {
+      "name": "smalltalk-debugger",
+      "path": "skills/smalltalk-debugger",
+      "github-repo": "https://github.com/mumez/smalltalk-dev-plugin",
+      "github-pinned": "v2.4.1",
+      "github-ref": "refs/tags/v2.4.1",
+      "github-tree-sha": "aa1f852b1f01b61970dd7d578018624d1bb67ac3",
+      "github-path": "skills/smalltalk-debugger"
+    },
+    {
+      "name": "smalltalk-developer",
+      "path": "skills/smalltalk-developer",
+      "github-repo": "https://github.com/mumez/smalltalk-dev-plugin",
+      "github-pinned": "v2.4.1",
+      "github-ref": "refs/tags/v2.4.1",
+      "github-tree-sha": "ab0bd1fba8b5f6e1df758e245a1b6e3d06b3258b",
+      "github-path": "skills/smalltalk-developer"
+    },
+    {
+      "name": "smalltalk-implementation-finder",
+      "path": "skills/smalltalk-implementation-finder",
+      "github-repo": "https://github.com/mumez/smalltalk-dev-plugin",
+      "github-pinned": "v2.4.1",
+      "github-ref": "refs/tags/v2.4.1",
+      "github-tree-sha": "a543a55f30a45f3dd592c36e825ea36973171762",
+      "github-path": "skills/smalltalk-implementation-finder"
+    },
+    {
+      "name": "smalltalk-usage-finder",
+      "path": "skills/smalltalk-usage-finder",
+      "github-repo": "https://github.com/mumez/smalltalk-dev-plugin",
+      "github-pinned": "v2.4.1",
+      "github-ref": "refs/tags/v2.4.1",
+      "github-tree-sha": "807e260d40b165a6c20030e34dac7833432b4f83",
+      "github-path": "skills/smalltalk-usage-finder"
+    },
+    {
+      "name": "st-buddy",
+      "path": "skills/st-buddy",
+      "github-repo": "https://github.com/mumez/smalltalk-dev-plugin",
+      "github-pinned": "v2.4.1",
+      "github-ref": "refs/tags/v2.4.1",
+      "github-tree-sha": "6880bc852b1d35a6e0df17a15c81c58d0664d5c8",
+      "github-path": "skills/st-buddy"
+    },
+    {
+      "name": "st-eval",
+      "path": "skills/st-eval",
+      "github-repo": "https://github.com/mumez/smalltalk-dev-plugin",
+      "github-pinned": "v2.4.1",
+      "github-ref": "refs/tags/v2.4.1",
+      "github-tree-sha": "be102251da8bcfdc1b221976369bc6e32224cee1",
+      "github-path": "skills/st-eval"
+    },
+    {
+      "name": "st-export",
+      "path": "skills/st-export",
+      "github-repo": "https://github.com/mumez/smalltalk-dev-plugin",
+      "github-pinned": "v2.4.1",
+      "github-ref": "refs/tags/v2.4.1",
+      "github-tree-sha": "c3e721ea324792c83dfc636fb7c09d79589eea58",
+      "github-path": "skills/st-export"
+    },
+    {
+      "name": "st-import",
+      "path": "skills/st-import",
+      "github-repo": "https://github.com/mumez/smalltalk-dev-plugin",
+      "github-pinned": "v2.4.1",
+      "github-ref": "refs/tags/v2.4.1",
+      "github-tree-sha": "aaac2636f0af99783c4642c365b243008972ba7d",
+      "github-path": "skills/st-import"
+    },
+    {
+      "name": "st-init",
+      "path": "skills/st-init",
+      "github-repo": "https://github.com/mumez/smalltalk-dev-plugin",
+      "github-pinned": "v2.4.1",
+      "github-ref": "refs/tags/v2.4.1",
+      "github-tree-sha": "79a1564cdcda53f3723b93e2707eb0fcf7b3552f",
+      "github-path": "skills/st-init"
+    },
+    {
+      "name": "st-lint",
+      "path": "skills/st-lint",
+      "github-repo": "https://github.com/mumez/smalltalk-dev-plugin",
+      "github-pinned": "v2.4.1",
+      "github-ref": "refs/tags/v2.4.1",
+      "github-tree-sha": "e3cefb28d95c7b24af00b21c6714fc4eb600ecad",
+      "github-path": "skills/st-lint"
+    },
+    {
+      "name": "st-setup-project",
+      "path": "skills/st-setup-project",
+      "github-repo": "https://github.com/mumez/smalltalk-dev-plugin",
+      "github-pinned": "v2.4.1",
+      "github-ref": "refs/tags/v2.4.1",
+      "github-tree-sha": "791ea0dd5890bfb393389387d87ebfd6b3ef5ecf",
+      "github-path": "skills/st-setup-project"
+    },
+    {
+      "name": "st-test",
+      "path": "skills/st-test",
+      "github-repo": "https://github.com/mumez/smalltalk-dev-plugin",
+      "github-pinned": "v2.4.1",
+      "github-ref": "refs/tags/v2.4.1",
+      "github-tree-sha": "3304a47cbfd365ea0450571f30e732bc33fe1d0a",
+      "github-path": "skills/st-test"
+    },
+    {
+      "name": "st-validate",
+      "path": "skills/st-validate",
+      "github-repo": "https://github.com/mumez/smalltalk-dev-plugin",
+      "github-pinned": "v2.4.1",
+      "github-ref": "refs/tags/v2.4.1",
+      "github-tree-sha": "ac3aec27aafc13495296728052f006a6d88276c2",
+      "github-path": "skills/st-validate"
+    }
+  ]
+}
