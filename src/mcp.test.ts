@@ -10,6 +10,7 @@ import {
   resolveEnv,
   resolveEnvValue,
   ST_SYSTEM_PROMPT_PARAGRAPH,
+  toInteropConfigForPort,
   toMcpServerConfig,
 } from './mcp.js';
 
@@ -124,5 +125,23 @@ describe('shipped mcp/.mcp.json', () => {
       'smalltalk-interop',
       'smalltalk-validator',
     ]);
+  });
+});
+
+describe('toInteropConfigForPort', () => {
+  it('overrides SIS_PORT and keeps the rest of the entry', () => {
+    const config = toInteropConfigForPort(
+      { command: 'uvx', args: ['a'], env: { SIS_PORT: '${SIS_PORT:-8086}', X: '${X:-1}' } },
+      { SIS_PORT: '9000' },
+      '8087',
+    );
+    assert.deepEqual(config, { command: 'uvx', args: ['a'], env: { SIS_PORT: '8087', X: '1' } });
+  });
+
+  it('adds env when the entry had none', () => {
+    assert.deepEqual(toInteropConfigForPort({ command: 'uvx' }, {}, '8090'), {
+      command: 'uvx',
+      env: { SIS_PORT: '8090' },
+    });
   });
 });

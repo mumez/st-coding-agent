@@ -71,16 +71,16 @@ Source: [SPEC.md](../SPEC.md) · Plan: [plan.md](./plan.md)
 **Description:** Port `pds-tool` + slash parsing + `connectSlot` interop retarget from POC to TS with injected side effects and unit tests.
 
 **Acceptance criteria:**
-- [ ] Same blocked args and `connectSlot` 1–5 behavior as POC
-- [ ] `/pds` runs tool without model and `sendMessage`s result
-- [ ] Tests cover validation and happy-path fakes
+- [x] Same blocked args and `connectSlot` 1–5 behavior as POC
+- [x] `/pds` runs tool without model and `sendMessage`s result
+- [x] Tests cover validation and happy-path fakes
 
 **Verification:**
-- [ ] `npm test` includes pds/slash tests
-- [ ] Manual optional if `PDS_HOME` available
+- [x] `npm test` includes pds/slash tests (49 pass)
+- [x] Manual optional if `PDS_HOME` available (`/pds list-slots` via `st --mode rpc` with real `PDS_HOME`; `--connect-slot` not exercised manually)
 
 **Dependencies:** Task 2  
-**Files likely touched:** `src/pds-tool.ts`, `src/slash-commands.ts`, `extensions/smalltalk.ts`, `tests/*.ts`  
+**Files likely touched:** `src/pds-tool.ts`, `src/slash-commands.ts`, `src/run-command.ts`, `src/tool-command.ts`, `src/mcp.ts`, `extensions/smalltalk.ts`, `src/*.test.ts`  
 **Estimated scope:** M
 
 ### Task 5: Workspace marker discovery
@@ -240,7 +240,7 @@ Source: [SPEC.md](../SPEC.md) · Plan: [plan.md](./plan.md)
 | 1 Scaffold + bin/st | done |
 | 2 MCP + prompt | done |
 | 3 Skill pins | done |
-| 4 pds | pending |
+| 4 pds | done |
 | 5 Workspace | pending |
 | 6 smalltalkci + settings | pending |
 | 7 Install + homes | pending |

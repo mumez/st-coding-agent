@@ -69,3 +69,14 @@ export function toMcpServerConfig(
 export function appendStSystemPrompt(systemPrompt: string): string {
   return `${systemPrompt}\n\n${ST_SYSTEM_PROMPT_PARAGRAPH}`;
 }
+
+/** Config for `smalltalk-interop` re-registered against a specific SIS port (pds `connectSlot`). */
+export function toInteropConfigForPort(
+  entry: McpServerEntry,
+  env: NodeJS.ProcessEnv | Record<string, string | undefined>,
+  sisPort: string,
+): McpServerConfig {
+  const config = toMcpServerConfig(entry, env);
+  config.env = { ...(config.env ?? {}), SIS_PORT: sisPort };
+  return config;
+}
