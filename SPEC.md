@@ -259,19 +259,21 @@ st-coding-agent/
 ├── src/                    # unit tests sit next to sources as *.test.ts
 │   ├── mcp.ts
 │   ├── pds/
-│   │   ├── index.ts        # registerPds: pds tool + /pds
+│   │   ├── index.ts        # registerPds: pds tool + /pds + /install-pds
+│   │   ├── home.ts         # PDS_HOME / ~/.st/pharo-dev-spaces spec
 │   │   ├── tool.ts         # runPds (injected side effects)
 │   │   └── command.ts      # /pds argument parsing
 │   ├── smalltalkci/
-│   │   ├── index.ts        # registerSmalltalkCi: smalltalkci tool + /smalltalkci
+│   │   ├── index.ts        # registerSmalltalkCi: smalltalkci tool + /smalltalkci + /install-smalltalkci
+│   │   ├── home.ts         # SMALLTALK_CI_HOME / ~/.st/smalltalkCI spec
 │   │   ├── tool.ts         # runSmalltalkCi (injected side effects)
 │   │   └── command.ts      # /smalltalkci argument parsing
 │   ├── slash-commands.ts   # shared command-line splitting
 │   ├── tool-command.ts     # shared slash-command → tool runner
 │   ├── run-command.ts      # child-process runner
 │   ├── output.ts           # output truncation
-│   ├── install-tools.ts
-│   ├── homes.ts
+│   ├── install-tools.ts    # shared git-clone installer + /install-* registration
+│   ├── homes.ts            # env → ~/.st home resolution
 │   ├── settings.ts         # ~/.st/settings.json + image resolution
 │   ├── workspace.ts
 │   └── doctor.ts

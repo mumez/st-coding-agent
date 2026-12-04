@@ -1,4 +1,5 @@
 import { isAbsolute, join } from 'node:path';
+import type { HomeResolution } from '../homes.js';
 import { truncateOutput } from '../output.js';
 import type { RunFn } from '../run-command.js';
 
@@ -22,12 +23,12 @@ export type SmalltalkCiResult = {
 export type RunSmalltalkCiInput = {
   /** Argv after bin/smalltalkci. May be empty or omitted: `-s` and the `.ston` path have defaults. */
   args?: unknown;
-  env: { SMALLTALK_CI_HOME?: string };
+  /** Resolved smalltalkCI checkout, or why it could not be found. */
+  home: HomeResolution;
   /** Image used when args have no `-s` / `--smalltalk`. */
   defaultImage: string;
   /** `.smalltalk.ston` files found from cwd upward, nearest first. */
   discoveredStonPaths: string[];
-  homeExists: (path: string) => boolean;
   fileExists: (path: string) => boolean;
   run: RunFn;
   signal?: AbortSignal;
@@ -58,14 +59,6 @@ function argsProblem(args: unknown): string | null {
   if (!Array.isArray(args) || args.some((arg) => typeof arg !== 'string' || arg.length === 0)) {
     return 'args must be an array of non-empty strings.';
   }
-  return null;
-}
-
-function homeProblem(home: string | undefined, homeExists: (path: string) => boolean): string | null {
-  if (typeof home !== 'string' || home.length === 0 || !isAbsolute(home)) {
-    return 'SMALLTALK_CI_HOME is missing or is not an absolute path.';
-  }
-  if (!homeExists(home)) return `SMALLTALK_CI_HOME ${home} has no bin/smalltalkci.`;
   return null;
 }
 
@@ -122,7 +115,7 @@ export function completeSmalltalkCiArgs(
 }
 
 export async function runSmalltalkCi(input: RunSmalltalkCiInput): Promise<SmalltalkCiResult> {
-  const { env, defaultImage, discoveredStonPaths, homeExists, fileExists, run, signal } = input;
+  const { defaultImage, discoveredStonPaths, fileExists, run, signal } = input;
   const rawArgs = input.args ?? [];
   const problem = argsProblem(rawArgs);
   if (problem) return reject(problem);
@@ -131,9 +124,8 @@ export async function runSmalltalkCi(input: RunSmalltalkCiInput): Promise<Smallt
     return reject('Refused --headful. It leaves the VM open, so the tool would not finish.');
   }
 
-  const home = env.SMALLTALK_CI_HOME;
-  const missingHome = homeProblem(home, homeExists);
-  if (missingHome || home === undefined) return reject(missingHome ?? 'SMALLTALK_CI_HOME is missing.');
+  if ('problem' in input.home) return reject(input.home.problem);
+  const { home } = input.home;
 
   const completed = completeSmalltalkCiArgs(args, defaultImage, discoveredStonPaths);
   if ('problem' in completed) return reject(completed.problem);

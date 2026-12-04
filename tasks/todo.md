@@ -123,22 +123,22 @@ Source: [SPEC.md](../SPEC.md) · Plan: [plan.md](./plan.md)
 **Description:** Home resolution (env → `~/.st/…`); `/install-pds` and `/install-smalltalkci` clone upstream into defaults; tools use resolved homes.
 
 **Acceptance criteria:**
-- [ ] Missing home errors suggest the matching `/install-*`
-- [ ] Install refuses unsafe overwrite without confirmation
-- [ ] After install (fake git in tests), resolution succeeds
+- [x] Missing home errors suggest the matching `/install-*`
+- [x] Install refuses unsafe overwrite without confirmation
+- [x] After install (fake git in tests), resolution succeeds
 
 **Verification:**
-- [ ] Unit tests with temp HOME
-- [ ] Manual once: real clone optional
+- [x] Unit tests with temp HOME
+- [x] Manual once: real clone optional (temp `HOME`, env unset via `st --mode rpc`: `/smalltalkci` → install hint; `/install-smalltalkci` + `/install-pds` cloned; repeat `/install-pds` is a no-op; `/pds list-slots` then ran from `~/.st/pharo-dev-spaces`)
 
 **Dependencies:** Tasks 4, 6  
-**Files likely touched:** `src/homes.ts`, `src/install-tools.ts`, `src/pds/index.ts`, `src/smalltalkci/index.ts`, `src/*.test.ts`  
+**Files likely touched:** `src/homes.ts`, `src/install-tools.ts`, `src/{pds,smalltalkci}/{home,index,tool}.ts`, `src/**/*.test.ts`  
 **Estimated scope:** M
 
 ### Checkpoint: Core tools
 
-- [ ] All unit tests pass
-- [ ] pds + smalltalkci + install + workspace covered
+- [x] All unit tests pass (103)
+- [x] pds + smalltalkci + install + workspace covered
 - [ ] Human review before branding/ACP
 
 ---
@@ -245,7 +245,7 @@ Source: [SPEC.md](../SPEC.md) · Plan: [plan.md](./plan.md)
 | 4 pds | done |
 | 5 Workspace | done |
 | 6 smalltalkci + settings | done |
-| 7 Install + homes | pending |
+| 7 Install + homes | done |
 | 8 Slot footer | pending |
 | 9 Welcome CLI | pending |
 | 10 st-acp | pending |

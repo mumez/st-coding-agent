@@ -8,6 +8,7 @@ import {
   type PortOpenFn,
   type RunPdsInput,
 } from './tool.js';
+import type { HomeResolution } from '../homes.js';
 import type { RunOptions, RunResult } from '../run-command.js';
 
 const home = '/opt/pharo-dev-spaces';
@@ -15,8 +16,7 @@ const home = '/opt/pharo-dev-spaces';
 type DriverOverrides = {
   args?: unknown;
   connectSlot?: number;
-  env?: { PDS_HOME?: string };
-  homeExists?: (path: string) => boolean;
+  home?: HomeResolution;
   signal?: AbortSignal;
   run?: (argv: string[], options: RunOptions) => RunResult | Promise<RunResult>;
 };
@@ -27,8 +27,7 @@ function driver(overrides: DriverOverrides = {}) {
   const input: RunPdsInput = {
     args: overrides.args ?? ['list-slots'],
     connectSlot: overrides.connectSlot,
-    env: overrides.env ?? { PDS_HOME: home },
-    homeExists: overrides.homeExists ?? ((path) => path === home),
+    home: overrides.home ?? { home, source: 'env' },
     signal: overrides.signal,
     async run(argv, options) {
       runs.push({ argv, options });
@@ -43,7 +42,7 @@ function driver(overrides: DriverOverrides = {}) {
   return { runs, registrations, input };
 }
 
-test('list-slots runs uv against PDS_HOME and does not register interop', async () => {
+test('list-slots runs uv against the resolved home and does not register interop', async () => {
   const signal = new AbortController().signal;
   const { runs, registrations, input } = driver({
     signal,
@@ -189,8 +188,8 @@ test('claude and --force do not run', async () => {
   }
 });
 
-test('missing PDS_HOME does not run', async () => {
-  const { input } = driver({ env: {} });
+test('an unresolved home does not run and reports the problem', async () => {
+  const { input } = driver({ home: { problem: 'pharo-dev-spaces was not found. Run /install-pds.' } });
   input.run = () => {
     throw new Error('run was called');
   };
@@ -203,7 +202,7 @@ test('missing PDS_HOME does not run', async () => {
   assert.deepEqual(result.details.command, []);
   assert.equal(result.details.pdsHome, null);
   assert.equal(result.details.interop, null);
-  assert.match(result.content[0]!.text, /PDS_HOME is missing/);
+  assert.match(result.content[0]!.text, /Run \/install-pds/);
 });
 
 test('connectSlot 6 does not run', async () => {

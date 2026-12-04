@@ -1,5 +1,5 @@
 import { connect } from 'node:net';
-import { isAbsolute } from 'node:path';
+import type { HomeResolution } from '../homes.js';
 import { truncateOutput } from '../output.js';
 import type { RunFn } from '../run-command.js';
 
@@ -46,8 +46,8 @@ export type PortOpenFn = (
 export type RunPdsInput = {
   args: unknown;
   connectSlot?: number;
-  env: { PDS_HOME?: string };
-  homeExists: (path: string) => boolean;
+  /** Resolved pharo-dev-spaces checkout, or why it could not be found. */
+  home: HomeResolution;
   run: RunFn;
   portOpen: PortOpenFn;
   registerInterop: (binding: InteropBinding) => void;
@@ -195,7 +195,7 @@ function readStatus(stdout: string): { port: number } | { error: string } {
 }
 
 export async function runPds(input: RunPdsInput): Promise<PdsResult> {
-  const { args, connectSlot, env, homeExists, run, signal, portOpen, registerInterop } = input;
+  const { args, connectSlot, run, signal, portOpen, registerInterop } = input;
   const problem = argsProblem(args);
   if (problem) return reject(problem);
   const argv = args as string[];
@@ -214,13 +214,8 @@ export async function runPds(input: RunPdsInput): Promise<PdsResult> {
     return reject(`connectSlot must be an integer from ${MIN_SLOT} through ${MAX_SLOT}.`);
   }
 
-  const home = env.PDS_HOME;
-  if (typeof home !== 'string' || home.length === 0 || !isAbsolute(home)) {
-    return reject('PDS_HOME is missing or is not an absolute path.');
-  }
-  if (!homeExists(home)) {
-    return reject('The checkout has no pyproject.toml.');
-  }
+  if ('problem' in input.home) return reject(input.home.problem);
+  const { home } = input.home;
 
   const command = pdsCommand(home, argv);
   const ran = await run(command, { timeoutMs: timeoutFor(argv), signal });

@@ -20,10 +20,9 @@ function driver(overrides: DriverOverrides = {}) {
   const runs: { argv: string[]; options: RunOptions }[] = [];
   const input: RunSmalltalkCiInput = {
     args: 'args' in overrides ? overrides.args : ['-s', 'Pharo64-14', ston],
-    env: overrides.env ?? { SMALLTALK_CI_HOME: home },
+    home: overrides.home ?? { home, source: 'env' },
     defaultImage: overrides.defaultImage ?? 'Pharo64-14',
     discoveredStonPaths: overrides.discoveredStonPaths ?? [],
-    homeExists: overrides.homeExists ?? ((path) => path === home),
     fileExists: overrides.fileExists ?? ((path) => path === ston || path === other),
     signal: overrides.signal,
     async run(argv, options) {
@@ -50,7 +49,7 @@ function assertRejected(result: SmalltalkCiResult, runs: unknown[], pattern: Reg
 
 const bin = '/opt/smalltalkCI/bin/smalltalkci';
 
-test('a project ston runs bash on bin/smalltalkci in SMALLTALK_CI_HOME', async () => {
+test('a project ston runs bash on bin/smalltalkci in the resolved home', async () => {
   const signal = new AbortController().signal;
   const { runs, input } = driver({
     signal,
@@ -151,19 +150,9 @@ test('a missing ston file does not run', async () => {
   assertRejected(await runSmalltalkCi(input), runs, /does not exist/);
 });
 
-test('missing SMALLTALK_CI_HOME does not run', async () => {
-  const { runs, input } = driver({ env: {} });
-  assertRejected(await runSmalltalkCi(input), runs, /missing or is not an absolute path/);
-});
-
-test('a relative SMALLTALK_CI_HOME does not run', async () => {
-  const { runs, input } = driver({ env: { SMALLTALK_CI_HOME: 'smalltalkCI' } });
-  assertRejected(await runSmalltalkCi(input), runs, /missing or is not an absolute path/);
-});
-
-test('SMALLTALK_CI_HOME without bin/smalltalkci does not run', async () => {
-  const { runs, input } = driver({ homeExists: () => false });
-  assertRejected(await runSmalltalkCi(input), runs, /has no bin\/smalltalkci/);
+test('an unresolved home does not run and reports the problem', async () => {
+  const { runs, input } = driver({ home: { problem: 'smalltalkCI was not found. Run /install-smalltalkci.' } });
+  assertRejected(await runSmalltalkCi(input), runs, /Run \/install-smalltalkci/);
 });
 
 test('-s without an image name does not run', async () => {
