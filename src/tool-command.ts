@@ -1,3 +1,4 @@
+import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 import { isProblem, type Problem } from './slash-commands.js';
 
 export type ToolCommandResult = {
@@ -55,5 +56,37 @@ export async function handleToolCommand<TRequest extends object>(
     content: firstText(result),
     display: true,
     details: result.details,
+  });
+}
+
+/**
+ * Register `/name` so it parses its arguments, runs the tool without the model,
+ * and adds the result to the session as a `name` custom message.
+ */
+export function registerToolCommand<TRequest extends object>(
+  pi: ExtensionAPI,
+  options: {
+    name: string;
+    description: string;
+    parse: (text: string) => TRequest | Problem;
+    execute: (
+      request: TRequest,
+      signal: AbortSignal | undefined,
+      cwd: string,
+    ) => Promise<ToolCommandResult>;
+  },
+): void {
+  pi.registerCommand(options.name, {
+    description: options.description,
+    handler: (text, ctx) =>
+      handleToolCommand(text, {
+        name: options.name,
+        parse: options.parse,
+        execute: (request, signal) => options.execute(request, signal, ctx.cwd),
+        sendMessage: (message) => pi.sendMessage(message),
+        notify: (message, level) => ctx.ui.notify(message, level),
+        hasUI: ctx.hasUI,
+        signal: ctx.signal,
+      }),
   });
 }

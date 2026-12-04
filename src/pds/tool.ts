@@ -1,11 +1,10 @@
 import { connect } from 'node:net';
 import { isAbsolute } from 'node:path';
-import type { RunFn } from './run-command.js';
+import { truncateOutput } from '../output.js';
+import type { RunFn } from '../run-command.js';
 
 export const SHORT_TIMEOUT_MS = 120_000;
 export const LONG_TIMEOUT_MS = 1_800_000;
-export const OUTPUT_LIMIT = 100_000;
-const TRUNCATION_MARKER = '\n[truncated]';
 export const BLOCKED_ARGS: ReadonlySet<string> = new Set([
   'claude',
   'cursor-agent',
@@ -75,12 +74,6 @@ function timeoutFor(args: string[]): number {
 
 export function pdsCommand(home: string, args: string[]): string[] {
   return ['uv', 'run', '--project', home, 'pds', ...args];
-}
-
-export function truncateOutput(text: unknown): string {
-  const value = typeof text === 'string' ? text : '';
-  if (value.length <= OUTPUT_LIMIT) return value;
-  return `${value.slice(0, OUTPUT_LIMIT)}${TRUNCATION_MARKER}`;
 }
 
 function renderText(fields: FinishFields): string {

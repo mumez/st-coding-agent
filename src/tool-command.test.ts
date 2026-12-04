@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { pdsCommandRequest, type PdsCommandRequest } from './slash-commands.js';
+import { pdsCommandRequest, type PdsCommandRequest } from './pds/command.js';
 import { handleToolCommand, type ToolCommandMessage } from './tool-command.js';
 
 function setup(hasUI: boolean) {

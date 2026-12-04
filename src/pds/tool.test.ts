@@ -7,8 +7,8 @@ import {
   type InteropBinding,
   type PortOpenFn,
   type RunPdsInput,
-} from './pds-tool.js';
-import type { RunOptions, RunResult } from './run-command.js';
+} from './tool.js';
+import type { RunOptions, RunResult } from '../run-command.js';
 
 const home = '/opt/pharo-dev-spaces';
 

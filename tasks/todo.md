@@ -66,6 +66,8 @@ Source: [SPEC.md](../SPEC.md) · Plan: [plan.md](./plan.md)
 
 ## Phase 2: Core tools
 
+> Layout (refactor after Task 6): feature code lives in `src/pds/` and `src/smalltalkci/` (`tool.ts` runner, `command.ts` slash parsing, `index.ts` registers tool + command). `extensions/smalltalk.ts` only wires MCP, `register*`, and the system prompt.
+
 ### Task 4: `pds` tool and `/pds`
 
 **Description:** Port `pds-tool` + slash parsing + `connectSlot` interop retarget from POC to TS with injected side effects and unit tests.
@@ -104,16 +106,16 @@ Source: [SPEC.md](../SPEC.md) · Plan: [plan.md](./plan.md)
 **Description:** Port smalltalkci tool/command; add `~/.st/settings.json` + `ST_SMALLTALK_CI_IMAGE` resolution (default `Pharo64-14`); when path omitted and exactly one discovered `.ston`, use it.
 
 **Acceptance criteria:**
-- [ ] Explicit `-s` and path win; else image precedence and auto-ston rules hold
-- [ ] 0 or many stons without path → clear error
-- [ ] Unit tests for image + path resolution
+- [x] Explicit `-s` and path win; else image precedence and auto-ston rules hold
+- [x] 0 or many stons without path → clear error
+- [x] Unit tests for image + path resolution
 
 **Verification:**
-- [ ] `npm test`
-- [ ] Manual optional with `SMALLTALK_CI_HOME`
+- [x] `npm test` (86 pass)
+- [x] Manual optional with `SMALLTALK_CI_HOME` (`/smalltalkci` via `st --mode rpc` with a fake `bin/smalltalkci`: auto-`.ston` from a subdir + image from `~/.st/settings.json`; real smalltalkCI not run)
 
 **Dependencies:** Tasks 2, 5  
-**Files likely touched:** `src/smalltalkci-tool.ts`, `src/settings.ts`, `src/slash-commands.ts`, `extensions/smalltalk.ts`, `tests/*.ts`  
+**Files likely touched:** `src/smalltalkci-tool.ts`, `src/settings.ts`, `src/slash-commands.ts`, `extensions/smalltalk.ts`, `src/*.test.ts`  
 **Estimated scope:** M
 
 ### Task 7: Install commands and `~/.st` homes
@@ -130,7 +132,7 @@ Source: [SPEC.md](../SPEC.md) · Plan: [plan.md](./plan.md)
 - [ ] Manual once: real clone optional
 
 **Dependencies:** Tasks 4, 6  
-**Files likely touched:** `src/homes.ts`, `src/install-tools.ts`, `extensions/smalltalk.ts`, `tests/*.ts`  
+**Files likely touched:** `src/homes.ts`, `src/install-tools.ts`, `src/pds/index.ts`, `src/smalltalkci/index.ts`, `src/*.test.ts`  
 **Estimated scope:** M
 
 ### Checkpoint: Core tools
@@ -242,7 +244,7 @@ Source: [SPEC.md](../SPEC.md) · Plan: [plan.md](./plan.md)
 | 3 Skill pins | done |
 | 4 pds | done |
 | 5 Workspace | done |
-| 6 smalltalkci + settings | pending |
+| 6 smalltalkci + settings | done |
 | 7 Install + homes | pending |
 | 8 Slot footer | pending |
 | 9 Welcome CLI | pending |

@@ -255,12 +255,21 @@ st-coding-agent/
 ├── assets/
 │   └── banner.txt
 ├── extensions/
-│   └── smalltalk.ts
-├── src/
+│   └── smalltalk.ts        # thin entry: MCP, register*, system prompt
+├── src/                    # unit tests sit next to sources as *.test.ts
 │   ├── mcp.ts
-│   ├── pds-tool.ts
-│   ├── smalltalkci-tool.ts
-│   ├── slash-commands.ts
+│   ├── pds/
+│   │   ├── index.ts        # registerPds: pds tool + /pds
+│   │   ├── tool.ts         # runPds (injected side effects)
+│   │   └── command.ts      # /pds argument parsing
+│   ├── smalltalkci/
+│   │   ├── index.ts        # registerSmalltalkCi: smalltalkci tool + /smalltalkci
+│   │   ├── tool.ts         # runSmalltalkCi (injected side effects)
+│   │   └── command.ts      # /smalltalkci argument parsing
+│   ├── slash-commands.ts   # shared command-line splitting
+│   ├── tool-command.ts     # shared slash-command → tool runner
+│   ├── run-command.ts      # child-process runner
+│   ├── output.ts           # output truncation
 │   ├── install-tools.ts
 │   ├── homes.ts
 │   ├── settings.ts         # ~/.st/settings.json + image resolution
@@ -268,16 +277,15 @@ st-coding-agent/
 │   └── doctor.ts
 ├── skills/                 # pinned copies
 ├── mcp/                    # shipped MCP config
-├── scripts/
-│   └── sync-skills.sh      # gh skill pin + copy
-└── tests/
+└── scripts/
+    └── sync-skills.sh      # gh skill pin + copy
 ```
 
 ## Code style
 
 - ESM TypeScript; inject side effects into tool runners (POC pattern).
 - Pure functions for parsing, home/image resolution, marker discovery.
-- Extension entry wires Pi APIs only.
+- Each feature directory's `index.ts` registers its Pi tools and commands; the extension entry only composes them.
 
 ```typescript
 export function resolveSmalltalkCiImage(
