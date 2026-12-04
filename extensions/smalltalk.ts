@@ -13,6 +13,7 @@ import { MAX_SLOT, MIN_SLOT, portOpen, runPds, type InteropBinding } from '../sr
 import { runCommand } from '../src/run-command.js';
 import { pdsCommandRequest } from '../src/slash-commands.js';
 import { handleToolCommand } from '../src/tool-command.js';
+import { findWorkspaceMarkers, workspacePromptParagraph } from '../src/workspace.js';
 
 const packageRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 const mcpPath = join(packageRoot, 'mcp/.mcp.json');
@@ -100,9 +101,10 @@ export default function (pi: ExtensionAPI): void {
       }),
   });
 
-  pi.on('before_agent_start', (event) => {
-    return {
-      systemPrompt: appendStSystemPrompt(event.systemPrompt),
-    };
+  pi.on('before_agent_start', (event, ctx) => {
+    let systemPrompt = appendStSystemPrompt(event.systemPrompt);
+    const workspace = workspacePromptParagraph(findWorkspaceMarkers(ctx.cwd));
+    if (workspace !== null) systemPrompt = `${systemPrompt}\n\n${workspace}`;
+    return { systemPrompt };
   });
 }

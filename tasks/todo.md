@@ -88,15 +88,15 @@ Source: [SPEC.md](../SPEC.md) · Plan: [plan.md](./plan.md)
 **Description:** Implement upward walk collecting `.smalltalk.ston` paths and nearest `pds.json`; pure functions + tests. Wire prompt paragraph in extension (can land fully with Task 6/8).
 
 **Acceptance criteria:**
-- [ ] Walk to git root or fs root per SPEC
-- [ ] Returns absolute paths; stable ordering (nearest-first for ston list)
-- [ ] Unit tests with temp dirs
+- [x] Walk to git root or fs root per SPEC
+- [x] Returns absolute paths; stable ordering (nearest-first for ston list)
+- [x] Unit tests with temp dirs
 
 **Verification:**
-- [ ] Unit tests for 0 / 1 / many ston and with/without `pds.json`
+- [x] Unit tests for 0 / 1 / many ston and with/without `pds.json`
 
 **Dependencies:** Task 1  
-**Files likely touched:** `src/workspace.ts`, `tests/workspace.test.ts`  
+**Files likely touched:** `src/workspace.ts`, `src/workspace.test.ts`, `extensions/smalltalk.ts` (prompt paragraph wired)  
 **Estimated scope:** S
 
 ### Task 6: `smalltalkci` tool, auto-`.ston`, image settings
@@ -241,7 +241,7 @@ Source: [SPEC.md](../SPEC.md) · Plan: [plan.md](./plan.md)
 | 2 MCP + prompt | done |
 | 3 Skill pins | done |
 | 4 pds | done |
-| 5 Workspace | pending |
+| 5 Workspace | done |
 | 6 smalltalkci + settings | pending |
 | 7 Install + homes | pending |
 | 8 Slot footer | pending |
