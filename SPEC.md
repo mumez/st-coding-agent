@@ -17,10 +17,10 @@ Correct these before implementation if wrong:
 7. Tonel LSP is out of v0.1.
 8. Documents and code comments are English; user-facing CLI help is English.
 9. Node engines: `>=22` (aligned with current Pi / POC). Prefer current LTS in CI.
-10. Source of truth for extension behavior is TypeScript; Pi loads extension TS via its loader (jiti). The `st` bin is a small JS shim that resolves Pi and passes `-e` at the package root (and, for interactive CLI, the welcome-screen package).
+10. Source of truth for extension behavior is TypeScript; Pi loads extension TS via its loader (jiti). The `st` bin is a small JS shim that resolves Pi and passes `-e` at the package root (and, for interactive CLI, `extensions/welcome.ts`).
 11. Active interop slot is shown with Pi `ctx.ui.setStatus` (footer), e.g. `[slot1]`.
 12. Workspace markers: `pds.json` and `.smalltalk.ston`, discovered by walking from cwd upward to the git root (or filesystem root if not a git repo).
-13. Interactive CLI branding uses [`@codesook/pi-welcome-screen`](https://github.com/seenark/pi-welcome-screen) with an st-specific banner and defaults. ACP / RPC sessions do not show the welcome overlay.
+13. Interactive CLI branding is st's own header extension (`ctx.ui.setHeader` with an st banner), with no extra dependency. ACP / RPC sessions do not show it. (Changed 2026-12-05: `@codesook/pi-welcome-screen` targets Oh-My-Pi, pulls in `@oh-my-pi/pi-coding-agent` (~64 MB) as a peer, and has no API for st defaults.)
 14. ACP support wraps [`pi-acp`](https://github.com/svkozak/pi-acp) so the spawned agent is `st` (which always injects `-e` for this package), not bare `pi`.
 
 ## Capability map
@@ -33,7 +33,7 @@ Correct these before implementation if wrong:
 | smalltalkci-integration | `smalltalkci` tool, `/smalltalkci`; default image + discovered `.ston` | mcp-skills, workspace-awareness |
 | tool-installers | `/install-pds`, `/install-smalltalkci`, home resolution under `~/.st` | pds-integration, smalltalkci-integration |
 | workspace-awareness | Detect `pds.json` / `.smalltalk.ston`; prompt context; slot status in TUI | pds-integration |
-| branding | st welcome banner via pi-welcome-screen on interactive CLI only | packaging |
+| branding | st welcome header (`setHeader`) on interactive CLI only | packaging |
 | acp | `st-acp` bin wrapping pi-acp with `PI_ACP_PI_COMMAND=st`; client docs (Zed, pharo-agentic-browser) | packaging, mcp-skills |
 | doctor | `--st-doctor` JSON report of skills, MCP, tools, homes, markers, image default | packaging, mcp-skills |
 
@@ -66,7 +66,7 @@ POC already covers most of `mcp-skills`, `pds-integration`, `smalltalkci-integra
 | `/smalltalkci` path | If no `.ston` path is given and exactly one `.smalltalk.ston` was discovered, use it. If none or several, require an explicit path (error message lists candidates when several). |
 | Default CI image | `Pharo64-14`. Override: env `ST_SMALLTALK_CI_IMAGE`, then `~/.st/settings.json` key `smalltalkCiImage`, else default. Explicit `-s` on the command/tool always wins. |
 | npm visibility | Private on **GitHub Packages** for the first releases. |
-| Welcome / logo | Depend on `@codesook/pi-welcome-screen`; ship st `banner.txt` + defaults (`mainText: "st"`, project URL). **CLI interactive only** (not `pi install` path, not ACP/RPC). |
+| Welcome / logo | Own `extensions/welcome.ts` header with `assets/banner.txt`, version, and project URL. **CLI interactive only** (not `pi install` path, not ACP/RPC). |
 | ACP | Depend on `pi-acp`; ship `st-acp` that runs the adapter with `PI_ACP_PI_COMMAND` pointing at `st` so RPC gets `-e` this package. |
 | Skill pins | Pin with **git tags** via `gh skill … --pin <tag>` (not floating HEAD / SHA-only). |
 
@@ -79,7 +79,7 @@ POC already covers most of `mcp-skills`, `pds-integration`, `smalltalkci-integra
 | Package | `@mumez/st`, private, `keywords: ["pi-package"]`, `pi.extensions` + `pi.skills` |
 | Skills source | Pinned copies via `gh skill install <repo> <skill>@<ref> --dir …` (smalltalk-dev-plugin + pds skill) |
 | MCP | `uvx` + git URLs for `smalltalk-interop` and `smalltalk-validator` |
-| Welcome | `@codesook/pi-welcome-screen` |
+| Welcome | Pi `ctx.ui.setHeader` (no dependency) |
 | ACP | `pi-acp` + `bin/st-acp` |
 | External CLIs | `pharo-dev-spaces` via `uv run --project $PDS_HOME`; `smalltalkCI` via `bash $SMALLTALK_CI_HOME/bin/smalltalkci` |
 | Tests | Node test runner or Vitest (POC-style fakes) |
@@ -103,7 +103,7 @@ POC already covers most of `mcp-skills`, `pds-integration`, `smalltalkci-integra
   Pi -e welcome -e st           (extension)         (Zed / pharo-agentic-browser)
 ```
 
-- **CLI path:** resolve Pi CLI; for interactive sessions also `-e` the welcome-screen package; always `-e` package root; forward argv (POC `bin/st.mjs`).
+- **CLI path:** resolve Pi CLI; for interactive sessions also `-e extensions/welcome.ts`; always `-e` package root; forward argv (POC `bin/st.mjs`).
 - **Extension path:** standard pi-package; same extension entry for tools/commands/MCP/skills.
 - **ACP path:** `st-acp` sets `PI_ACP_PI_COMMAND` to the installed `st` binary (absolute path preferred) and runs `pi-acp`. Because `st` prepends `-e <packageRoot>`, `pi-acp`’s `st --mode rpc --no-themes` loads Smalltalk resources. Document equivalent Zed `agent_servers` config.
 
@@ -113,7 +113,7 @@ Document clearly for users:
 
 - Extension-registered slash commands (`/pds`, `/smalltalkci`, `/install-*`) are **not** currently exposed by pi-acp. Prefer natural language → tools, or file-based prompts / skill commands.
 - LLM tools (`pds`, `smalltalkci`), MCP, and skills still load through Pi RPC when `st` is the command.
-- Welcome overlay is TUI-only; ACP sessions skip it.
+- Welcome header is TUI-only; ACP sessions skip it.
 
 ## User flows
 
@@ -125,7 +125,7 @@ st
 # optional: st --st-doctor
 ```
 
-Shows st welcome overlay, then the agent. Identity: st; default skill routing via `st-buddy` when no skill is named.
+Shows the st welcome header above the chat, then the agent. Identity: st; default skill routing via `st-buddy` when no skill is named.
 
 ### Existing Pi user
 
@@ -224,10 +224,10 @@ On `session_start` / `before_agent_start`:
 
 ## Branding
 
-- Dependency: `@codesook/pi-welcome-screen`.
-- Ship `assets/banner.txt` (st ASCII, ≤ ~80 cols) and default welcome settings (`mainText: "st"`, URL to the st repo / docs, sensible animation).
-- `bin/st` loads welcome with `-e` only when starting an interactive TUI (not `--mode rpc`, not `--st-doctor`, not plain `--print` doctor drives).
-- Users can still override via the welcome-screen’s normal config search paths.
+- No dependency: `extensions/welcome.ts` replaces Pi's built-in header via `ctx.ui.setHeader` (only when `ctx.mode === "tui"`).
+- Ship `assets/banner.txt` (st ASCII, ≤ ~80 cols). The header shows the banner, `st vX · Smalltalk coding agent · Pi vY`, the project URL, and st slash-command hints; lines are clipped to the terminal width.
+- `bin/st` loads welcome with `-e` only when starting an interactive TUI (`shouldLoadWelcome`: stdin/stdout are TTYs; not `--mode rpc|json`, `-p/--print`, `--st-doctor`, `--help`, `--version`, `--export`, `--list-models`, or a Pi subcommand). It is not listed in `pi.extensions`, so `pi install` never loads it.
+- Users can override the banner with `~/.st/banner.txt`.
 
 ## Skills vendor workflow
 
@@ -255,7 +255,8 @@ st-coding-agent/
 ├── assets/
 │   └── banner.txt
 ├── extensions/
-│   └── smalltalk.ts        # thin entry: MCP, register*, system prompt
+│   ├── smalltalk.ts        # thin entry: MCP, register*, system prompt
+│   └── welcome.ts          # st header; loaded by the st CLI for interactive TUI only
 ├── src/                    # unit tests sit next to sources as *.test.ts
 │   ├── mcp.ts
 │   ├── pds/
@@ -322,7 +323,7 @@ export function resolveSmalltalkCiImage(
 **Ask first**
 
 - Changing default clone URLs, `~/.st` layout, or default CI image.
-- Pinning / bumping major Pi, pi-acp, or pi-welcome-screen.
+- Pinning / bumping major Pi or pi-acp.
 - Making the npm package public.
 - Adding new MCP servers or bundling heavy toolchains into npm.
 
@@ -332,7 +333,7 @@ export function resolveSmalltalkCiImage(
 - Auto-run destructive pds operations without explicit user request.
 - Bundle Tonel LSP in v0.1.
 - Point verification harnesses at the real `~/.pi`.
-- Load the welcome overlay in ACP/RPC sessions.
+- Load the welcome header in ACP/RPC sessions.
 
 ## Out of scope (v0.1)
 

@@ -181,19 +181,19 @@ Source: [SPEC.md](../SPEC.md) · Plan: [plan.md](./plan.md)
 
 ### Task 9: CLI welcome branding
 
-**Description:** Depend on `@codesook/pi-welcome-screen`; ship `assets/banner.txt` + st defaults; `bin/st` passes `-e` welcome only for interactive TUI (not rpc/doctor/print).
+**Description:** ~~Depend on `@codesook/pi-welcome-screen`~~ (dropped 2026-12-05: it targets Oh-My-Pi, pulls in `@oh-my-pi/pi-coding-agent` ~64 MB as a peer, and has no API for st defaults). Ship st's own header extension `extensions/welcome.ts` (`ctx.ui.setHeader`) + `assets/banner.txt`; `bin/st` passes `-e` welcome only for interactive TUI (not rpc/doctor/print).
 
 **Acceptance criteria:**
-- [ ] Interactive `st` shows st-branded welcome
-- [ ] `st --mode rpc` / `--st-doctor` do not load welcome `-e`
-- [ ] Not registered on `pi install` extension-only path
+- [x] Interactive `st` shows st-branded welcome (banner, `st v0.1.0 · Smalltalk coding agent · Pi v1.7.0`, URL, slash-command hints; `~/.st/banner.txt` overrides the banner)
+- [x] `st --mode rpc` / `--st-doctor` do not load welcome `-e`
+- [x] Not registered on `pi install` extension-only path (not in `pi.extensions`)
 
 **Verification:**
-- [ ] Unit/logic test for “shouldLoadWelcome(argv)”
-- [ ] Manual: `st` once
+- [x] Unit/logic test for “shouldLoadWelcome(argv)” (`src/welcome-argv.test.ts`, `src/welcome.test.ts`, `buildPiArgv` test; 126 pass)
+- [x] Manual: `st` once (tmux 100×120: header rendered above `[Skills]`, `welcome.ts` in `[Extensions]`; `--version` and `--mode rpc` `get_state` still work)
 
 **Dependencies:** Task 1  
-**Files likely touched:** `bin/st.js`, `assets/banner.txt`, `assets/welcome-settings.json` (or equivalent), `package.json`  
+**Files likely touched:** `src/cli.ts`, `src/resolve-pi.ts`, `src/welcome-argv.ts`, `src/welcome.ts`, `extensions/welcome.ts`, `assets/banner.txt`, `SPEC.md`, `tasks/plan.md`  
 **Estimated scope:** M
 
 ### Task 10: `st-acp` and ACP docs
@@ -267,7 +267,7 @@ Source: [SPEC.md](../SPEC.md) · Plan: [plan.md](./plan.md)
 | 7 Install + homes | done |
 | 8 Slot footer | done |
 | 13 Progress indicator | done |
-| 9 Welcome CLI | pending |
+| 9 Welcome CLI | done |
 | 10 st-acp | pending |
 | 11 Doctor smoke | pending |
 | 12 README + GH Packages | pending |

@@ -9,7 +9,7 @@ Port `../st-coding-agent.poc` into this TypeScript repo as `@mumez/st` (private 
 - **No Pi fork.** CLI resolves Pi and spawns with `-e`; same package is a `pi-package`.
 - **Port POC contracts.** Keep pds/smalltalkci validation, blocked args, timeouts, and injected side effects; rewrite in TS without changing tool semantics except SPEC additions (homes, auto-`.ston`, default image).
 - **Skills via `gh skill --pin <tag>`.** Committed copies + `skills.lock`; sync script for maintainers.
-- **Welcome CLI-only.** `bin/st` adds `-e` for `@codesook/pi-welcome-screen` only in interactive TUI; never for RPC/doctor/print.
+- **Welcome CLI-only.** `bin/st` adds `-e extensions/welcome.ts` (own `setHeader` banner, no dependency; replaced `@codesook/pi-welcome-screen` on 2026-12-05) only in interactive TUI; never for RPC/doctor/print.
 - **ACP via wrapper.** `st-acp` runs `pi-acp` with `PI_ACP_PI_COMMAND=<absolute st>`; document extension slash-command limits.
 - **Publish target.** GitHub Packages (`@mumez` scope); README covers auth/install.
 

@@ -7,6 +7,15 @@ describe('buildPiArgv', () => {
     assert.deepEqual(buildPiArgv('/pkg', ['--help']), ['-e', '/pkg', '--help']);
   });
 
+  it('loads the welcome extension after the package when given', () => {
+    assert.deepEqual(buildPiArgv('/pkg', [], '/pkg/extensions/welcome.ts'), [
+      '-e',
+      '/pkg',
+      '-e',
+      '/pkg/extensions/welcome.ts',
+    ]);
+  });
+
   it('adds --print when --st-doctor is set without print flags', () => {
     assert.deepEqual(buildPiArgv('/pkg', ['--st-doctor']), [
       '-e',

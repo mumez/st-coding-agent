@@ -8,9 +8,17 @@ export type ResolvePiCliDeps = {
   existsSync: (path: string) => boolean;
 };
 
-/** Build argv for the Pi CLI, always loading this package with `-e`. */
-export function buildPiArgv(packageRoot: string, userArgs: string[]): string[] {
+/**
+ * Build argv for the Pi CLI, always loading this package with `-e`,
+ * plus the welcome header extension when one is given (interactive TUI only).
+ */
+export function buildPiArgv(
+  packageRoot: string,
+  userArgs: string[],
+  welcomeExtension?: string,
+): string[] {
   const piArgs = ['-e', packageRoot];
+  if (welcomeExtension !== undefined) piArgs.push('-e', welcomeExtension);
   if (
     userArgs.includes('--st-doctor')
     && !userArgs.includes('--print')

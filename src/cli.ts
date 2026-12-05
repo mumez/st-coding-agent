@@ -5,6 +5,7 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildPiArgv, PI_PACKAGE_NAME, resolvePiCliPath } from './resolve-pi.js';
+import { shouldLoadWelcome } from './welcome-argv.js';
 
 const packageRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 const require = createRequire(join(packageRoot, 'package.json'));
@@ -19,7 +20,14 @@ const cli = resolvePiCliPath({
   existsSync,
 });
 
-const piArgs = buildPiArgv(packageRoot, process.argv.slice(2));
+const userArgs = process.argv.slice(2);
+const welcome = shouldLoadWelcome(userArgs, {
+  stdinIsTTY: process.stdin.isTTY === true,
+  stdoutIsTTY: process.stdout.isTTY === true,
+})
+  ? join(packageRoot, 'extensions/welcome.ts')
+  : undefined;
+const piArgs = buildPiArgv(packageRoot, userArgs, welcome);
 const child = spawnSync(process.execPath, [cli, ...piArgs], { stdio: 'inherit' });
 
 if (child.error) {
