@@ -1,4 +1,4 @@
-import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
+import type { ExtensionAPI, ExtensionContext } from '@earendil-works/pi-coding-agent';
 import { isProblem, type Problem } from './slash-commands.js';
 
 export type ToolCommandResult = {
@@ -72,7 +72,7 @@ export function registerToolCommand<TRequest extends object>(
     execute: (
       request: TRequest,
       signal: AbortSignal | undefined,
-      cwd: string,
+      ctx: ExtensionContext,
     ) => Promise<ToolCommandResult>;
   },
 ): void {
@@ -82,7 +82,7 @@ export function registerToolCommand<TRequest extends object>(
       handleToolCommand(text, {
         name: options.name,
         parse: options.parse,
-        execute: (request, signal) => options.execute(request, signal, ctx.cwd),
+        execute: (request, signal) => options.execute(request, signal, ctx),
         sendMessage: (message) => pi.sendMessage(message),
         notify: (message, level) => ctx.ui.notify(message, level),
         hasUI: ctx.hasUI,

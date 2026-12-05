@@ -139,7 +139,8 @@ Source: [SPEC.md](../SPEC.md) · Plan: [plan.md](./plan.md)
 
 - [x] All unit tests pass (103)
 - [x] pds + smalltalkci + install + workspace covered
-- [ ] Human review before branding/ACP
+- [x] Human review before branding/ACP
+  - Points of concern: While time-consuming processes such as `/pds build-snapshot` are running, I'd like to see some indication—such as animating dots “...”　to show that the process is active.
 
 ---
 
@@ -150,15 +151,33 @@ Source: [SPEC.md](../SPEC.md) · Plan: [plan.md](./plan.md)
 **Description:** On successful `connectSlot`, `ctx.ui.setStatus("st-slot", "[slotN]")`; clear when unbound/reset.
 
 **Acceptance criteria:**
-- [ ] Status set/cleared in extension wiring around pds connect
-- [ ] Key is stable `st-slot`
+- [x] Status set/cleared in extension wiring around pds connect (tool and `/pds` both; cleared by a successful `slot N down` / `slot N reset` of the bound slot unless that run rebinds via `connectSlot`)
+- [x] Key is stable `st-slot`
 
 **Verification:**
-- [ ] Manual: connect slot, see footer (or unit-level spy on setStatus if injected)
+- [x] Manual: connect slot, see footer (or unit-level spy on setStatus if injected) — unit tests in `src/pds/slot-status.test.ts` (108 pass); `st --mode rpc` with a fake `uv` + port listener: `/pds slot 1 up --connect-slot 1` → `setStatus st-slot [slot1]`, `/pds slot 2 down` → no change, `/pds slot 1 down` → cleared. TUI footer not eyeballed yet.
 
 **Dependencies:** Task 4  
-**Files likely touched:** `extensions/smalltalk.ts`  
+**Files likely touched:** `src/pds/slot-status.ts`, `src/pds/slot-status.test.ts`, `src/pds/index.ts`, `src/tool-command.ts` (command `execute` now receives `ctx`), `src/smalltalkci/index.ts`  
 **Estimated scope:** S
+
+### Task 13: Progress indicator for long-running commands
+
+**Description:** From the Phase 2 human review: while long pds/smalltalkCI runs (`/pds build-snapshot`, `setup-plain`, `prepare-dev-base`, `slot N reset`, `/smalltalkci`, `/install-*` clones) are in progress, the TUI shows nothing, so it is unclear whether st is still working. Show an animated indicator (e.g. `pds build-snapshot...` with cycling dots and elapsed time) for the duration of the run, and remove it when the run ends (success, failure, timeout, or abort).
+
+**Acceptance criteria:**
+- [ ] Slash commands (`/pds`, `/smalltalkci`, `/install-*`) show an animated status/widget while the child process runs, cleared on every exit path
+- [ ] Model-invoked `pds` / `smalltalkci` tool calls show progress too (e.g. periodic `onUpdate` with elapsed time) so the tool row is not static
+- [ ] No-op without UI (`--mode rpc`, print, ACP); no timers left running after completion
+- [ ] Ticker logic is injectable (clock/timer) and unit-tested
+
+**Verification:**
+- [ ] Unit tests for start/stop/clear on success, error, and abort
+- [ ] Manual: `/pds build-snapshot` (or a slow fake `uv`) in interactive `st` shows animated dots, then clears
+
+**Dependencies:** Tasks 4, 6, 7 (shares UI wiring with Task 8)  
+**Files likely touched:** `src/progress.ts`, `src/progress.test.ts`, `src/tool-command.ts`, `src/install-tools.ts`, `src/{pds,smalltalkci}/index.ts`  
+**Estimated scope:** S–M
 
 ### Task 9: CLI welcome branding
 
@@ -246,7 +265,8 @@ Source: [SPEC.md](../SPEC.md) · Plan: [plan.md](./plan.md)
 | 5 Workspace | done |
 | 6 smalltalkci + settings | done |
 | 7 Install + homes | done |
-| 8 Slot footer | pending |
+| 8 Slot footer | done |
+| 13 Progress indicator | pending |
 | 9 Welcome CLI | pending |
 | 10 st-acp | pending |
 | 11 Doctor smoke | pending |

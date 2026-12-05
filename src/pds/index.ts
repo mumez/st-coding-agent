@@ -8,6 +8,7 @@ import { toInteropConfigForPort, type McpServerEntry } from '../mcp.js';
 import { runCommand } from '../run-command.js';
 import { registerToolCommand } from '../tool-command.js';
 import { pdsCommandRequest } from './command.js';
+import { createSlotStatus, type StatusUI } from './slot-status.js';
 import { PDS_HOME_SPEC } from './home.js';
 import { MAX_SLOT, MIN_SLOT, portOpen, runPds, type InteropBinding } from './tool.js';
 
@@ -37,11 +38,14 @@ export function registerPds(
     pi.registerMcpServer(binding.server, toInteropConfigForPort(entry, process.env, binding.sisPort));
   }
 
-  function execute(
+  const slotStatus = createSlotStatus();
+
+  async function execute(
     params: { args: string[]; connectSlot?: number | undefined },
     signal: AbortSignal | undefined,
+    ui: StatusUI,
   ) {
-    return runPds({
+    const result = await runPds({
       args: params.args,
       connectSlot: params.connectSlot,
       home: resolveToolHome(PDS_HOME_SPEC, process.env, homedir(), existsSync),
@@ -50,6 +54,8 @@ export function registerPds(
       registerInterop,
       signal,
     });
+    slotStatus.apply(params.args, result, ui);
+    return result;
   }
 
   pi.registerTool({
@@ -68,8 +74,8 @@ export function registerPds(
     ],
     executionMode: 'sequential',
     parameters,
-    async execute(_toolCallId, params, signal) {
-      return execute(params, signal);
+    async execute(_toolCallId, params, signal, _onUpdate, ctx) {
+      return execute(params, signal, ctx.ui);
     },
   });
 
@@ -77,7 +83,7 @@ export function registerPds(
     name: 'pds',
     description: 'Run pharo-dev-spaces directly, without the model: /pds <pds args...> [--connect-slot N]',
     parse: pdsCommandRequest,
-    execute: (request, signal) => execute(request, signal),
+    execute: (request, signal, ctx) => execute(request, signal, ctx.ui),
   });
 
   registerInstallCommand(pi, PDS_HOME_SPEC);

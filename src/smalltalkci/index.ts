@@ -60,7 +60,7 @@ export function registerSmalltalkCi(pi: ExtensionAPI): void {
     name: 'smalltalkci',
     description: `Run smalltalkCI directly, without the model. ${SMALLTALK_CI_COMMAND_USAGE}`,
     parse: smalltalkCiCommandRequest,
-    execute,
+    execute: (request, signal, ctx) => execute(request, signal, ctx.cwd),
   });
 
   registerInstallCommand(pi, SMALLTALK_CI_HOME_SPEC);
