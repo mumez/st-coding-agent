@@ -166,17 +166,17 @@ Source: [SPEC.md](../SPEC.md) · Plan: [plan.md](./plan.md)
 **Description:** From the Phase 2 human review: while long pds/smalltalkCI runs (`/pds build-snapshot`, `setup-plain`, `prepare-dev-base`, `slot N reset`, `/smalltalkci`, `/install-*` clones) are in progress, the TUI shows nothing, so it is unclear whether st is still working. Show an animated indicator (e.g. `pds build-snapshot...` with cycling dots and elapsed time) for the duration of the run, and remove it when the run ends (success, failure, timeout, or abort).
 
 **Acceptance criteria:**
-- [ ] Slash commands (`/pds`, `/smalltalkci`, `/install-*`) show an animated status/widget while the child process runs, cleared on every exit path
-- [ ] Model-invoked `pds` / `smalltalkci` tool calls show progress too (e.g. periodic `onUpdate` with elapsed time) so the tool row is not static
-- [ ] No-op without UI (`--mode rpc`, print, ACP); no timers left running after completion
-- [ ] Ticker logic is injectable (clock/timer) and unit-tested
+- [x] Slash commands (`/pds`, `/smalltalkci`, `/install-*`) show an animated status/widget while the child process runs, cleared on every exit path (one-line `st-progress` widget above the editor, from the first 500ms tick so quick runs do not flicker)
+- [x] Model-invoked `pds` / `smalltalkci` tool calls show progress too (e.g. periodic `onUpdate` with elapsed time) so the tool row is not static
+- [x] No-op without UI (`--mode rpc`, print, ACP); no timers left running after completion (gated on `ctx.mode === 'tui'`; interval cleared in `finally` and `unref`ed)
+- [x] Ticker logic is injectable (clock/timer) and unit-tested
 
 **Verification:**
-- [ ] Unit tests for start/stop/clear on success, error, and abort
-- [ ] Manual: `/pds build-snapshot` (or a slow fake `uv`) in interactive `st` shows animated dots, then clears
+- [x] Unit tests for start/stop/clear on success, error, and abort (117 pass; abort surfaces as the run resolving/rejecting, covered by the same `finally` path)
+- [x] Manual: `/pds build-snapshot` (or a slow fake `uv`) in interactive `st` shows animated dots, then clears (tmux + 4s fake `uv`: `/pds build-snapshot..  1s` → `.   2s` → `... 3s`, gone after the result). Model-invoked tool row not eyeballed yet.
 
 **Dependencies:** Tasks 4, 6, 7 (shares UI wiring with Task 8)  
-**Files likely touched:** `src/progress.ts`, `src/progress.test.ts`, `src/tool-command.ts`, `src/install-tools.ts`, `src/{pds,smalltalkci}/index.ts`  
+**Files likely touched:** `src/progress.ts`, `src/progress.test.ts`, `src/tool-command.ts`, `src/tool-command.test.ts`, `src/install-tools.ts`, `src/{pds,smalltalkci}/index.ts`  
 **Estimated scope:** S–M
 
 ### Task 9: CLI welcome branding
@@ -266,7 +266,7 @@ Source: [SPEC.md](../SPEC.md) · Plan: [plan.md](./plan.md)
 | 6 smalltalkci + settings | done |
 | 7 Install + homes | done |
 | 8 Slot footer | done |
-| 13 Progress indicator | pending |
+| 13 Progress indicator | done |
 | 9 Welcome CLI | pending |
 | 10 st-acp | pending |
 | 11 Doctor smoke | pending |

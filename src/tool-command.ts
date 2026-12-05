@@ -1,4 +1,5 @@
 import type { ExtensionAPI, ExtensionContext } from '@earendil-works/pi-coding-agent';
+import { widgetProgressSink, withProgress, type ProgressSink, type ProgressTimers } from './progress.js';
 import { isProblem, type Problem } from './slash-commands.js';
 
 export type ToolCommandResult = {
@@ -21,6 +22,9 @@ export type ToolCommandDeps<TRequest extends object> = {
   notify?: (message: string, level: 'error') => void;
   hasUI: boolean;
   signal?: AbortSignal;
+  /** Shows an animated line while the tool runs. Absent outside the interactive TUI. */
+  progress?: ProgressSink | undefined;
+  timers?: ProgressTimers;
 };
 
 function firstText(result: ToolCommandResult): string {
@@ -50,7 +54,13 @@ export async function handleToolCommand<TRequest extends object>(
     });
     return;
   }
-  const result = await deps.execute(request, deps.signal);
+  const label = `/${deps.name} ${text.trim()}`.trimEnd();
+  const result = await withProgress(
+    deps.progress,
+    label,
+    () => deps.execute(request, deps.signal),
+    deps.timers,
+  );
   deps.sendMessage({
     customType: deps.name,
     content: firstText(result),
@@ -87,6 +97,7 @@ export function registerToolCommand<TRequest extends object>(
         notify: (message, level) => ctx.ui.notify(message, level),
         hasUI: ctx.hasUI,
         signal: ctx.signal,
+        progress: widgetProgressSink(ctx),
       }),
   });
 }

@@ -4,6 +4,7 @@ import { dirname } from 'node:path';
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 import { defaultToolHome, isToolHome, type ToolHomeSpec } from './homes.js';
 import { truncateOutput } from './output.js';
+import { widgetProgressSink, withProgress } from './progress.js';
 import { runCommand, type RunFn } from './run-command.js';
 
 export const CLONE_TIMEOUT_MS = 600_000;
@@ -123,7 +124,9 @@ export function registerInstallCommand(pi: ExtensionAPI, spec: ToolHomeSpec): vo
       };
       if (ctx.hasUI) deps.confirm = (title, message) => ctx.ui.confirm(title, message);
       if (ctx.hasUI) ctx.ui.notify(`Installing ${spec.label}...`, 'info');
-      const result = await installTool(deps);
+      const result = await withProgress(widgetProgressSink(ctx), `/${spec.installCommand}`, () =>
+        installTool(deps),
+      );
       if (ctx.hasUI) ctx.ui.notify(result.message, result.ok ? 'info' : 'error');
       pi.sendMessage({
         customType: spec.installCommand,

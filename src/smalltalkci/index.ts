@@ -4,6 +4,7 @@ import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 import { Type } from 'typebox';
 import { resolveToolHome } from '../homes.js';
 import { registerInstallCommand } from '../install-tools.js';
+import { toolUpdateProgressSink, withProgress } from '../progress.js';
 import { runCommand } from '../run-command.js';
 import { loadStSettings, resolveSmalltalkCiImage, stSettingsPath } from '../settings.js';
 import { registerToolCommand } from '../tool-command.js';
@@ -51,8 +52,11 @@ export function registerSmalltalkCi(pi: ExtensionAPI): void {
     ],
     executionMode: 'sequential',
     parameters,
-    async execute(_toolCallId, params, signal, _onUpdate, ctx) {
-      return execute(params, signal, ctx.cwd);
+    async execute(_toolCallId, params, signal, onUpdate, ctx) {
+      const label = ['smalltalkci', ...(params.args ?? [])].join(' ');
+      return withProgress(toolUpdateProgressSink(ctx, onUpdate), label, () =>
+        execute(params, signal, ctx.cwd),
+      );
     },
   });
 

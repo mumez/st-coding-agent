@@ -52,4 +52,36 @@ describe('handleToolCommand', () => {
     assert.match(messages[0]!.content, /unterminated " quote/);
     assert.deepEqual(messages[0]!.details, { problem: messages[0]!.content });
   });
+
+  it('shows an animated progress line labelled with the command while the tool runs, then clears it', async () => {
+    const { deps } = setup(true);
+    const shown: (string | undefined)[] = [];
+    let tick: (() => void) | undefined;
+    let now = 0;
+    await handleToolCommand(' build-snapshot ', {
+      ...deps,
+      progress: (text) => shown.push(text),
+      timers: {
+        now: () => now,
+        setInterval: (fn) => ((tick = fn), 1),
+        clearInterval: () => {
+          tick = undefined;
+        },
+      },
+      async execute() {
+        now += 1500;
+        tick!();
+        return { content: [{ type: 'text', text: 'Exit code 0.' }], details: {} };
+      },
+    });
+    assert.deepEqual(shown, ['/pds build-snapshot.   1s', undefined]);
+    assert.equal(tick, undefined);
+  });
+
+  it('does not start progress for a parse problem', async () => {
+    const { deps } = setup(true);
+    const shown: (string | undefined)[] = [];
+    await handleToolCommand('', { ...deps, progress: (text) => shown.push(text) });
+    assert.deepEqual(shown, []);
+  });
 });

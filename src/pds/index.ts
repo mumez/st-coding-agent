@@ -5,6 +5,7 @@ import { Type } from 'typebox';
 import { resolveToolHome } from '../homes.js';
 import { registerInstallCommand } from '../install-tools.js';
 import { toInteropConfigForPort, type McpServerEntry } from '../mcp.js';
+import { toolUpdateProgressSink, withProgress } from '../progress.js';
 import { runCommand } from '../run-command.js';
 import { registerToolCommand } from '../tool-command.js';
 import { pdsCommandRequest } from './command.js';
@@ -74,8 +75,10 @@ export function registerPds(
     ],
     executionMode: 'sequential',
     parameters,
-    async execute(_toolCallId, params, signal, _onUpdate, ctx) {
-      return execute(params, signal, ctx.ui);
+    async execute(_toolCallId, params, signal, onUpdate, ctx) {
+      return withProgress(toolUpdateProgressSink(ctx, onUpdate), `pds ${params.args.join(' ')}`, () =>
+        execute(params, signal, ctx.ui),
+      );
     },
   });
 
