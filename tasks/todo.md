@@ -201,16 +201,17 @@ Source: [SPEC.md](../SPEC.md) · Plan: [plan.md](./plan.md)
 **Description:** Add `bin/st-acp.js` wrapping `pi-acp` with `PI_ACP_PI_COMMAND` set to absolute `st`. Document Zed / pharo-agentic-browser and slash-command limitation.
 
 **Acceptance criteria:**
-- [ ] `st-acp` on PATH after install
-- [ ] Env forces st so RPC gets package `-e`
-- [ ] README section for ACP clients
+- [x] `st-acp` on PATH after install (`bin.st-acp` → `dist/acp.js`; `pi-acp@^0.0.35` dependency, imported in-process)
+- [x] Env forces st so RPC gets package `-e` (`PI_ACP_PI_COMMAND` = absolute `dist/cli.js`, overriding any existing value; build marks both bins executable)
+- [x] README section for ACP clients
+- [x] Added: typed `/pds` etc. hung the ACP turn (pi-acp waits for `agent_end`); in RPC mode command results (and parse problems, `/install-*` results) are sent with `triggerTurn: true` so the model replies and the turn ends
 
 **Verification:**
-- [ ] Smoke: process starts (or `--help` / import); full Zed check manual once
-- [ ] Docs mention extension slash gap
+- [x] Smoke: process starts (or `--help` / import); full Zed check manual once — ACP JSON-RPC driver: `initialize` → `session/new` OK with `skill:st-buddy` etc. in available commands; `/pds list-slots` → `end_turn` (was a hang). `st --mode rpc --model github-copilot/claude-haiku-5.5`: model summarized the `/pds` result without re-running it. **Zed not tried yet.** (Pi default model `gemini-4-argon` now 404s — local Pi settings, not st.)
+- [x] Docs mention extension slash gap (README + SPEC "ACP limitations")
 
 **Dependencies:** Tasks 1, 2  
-**Files likely touched:** `bin/st-acp.js`, `package.json`, `README.md`  
+**Files likely touched:** `src/acp.ts`, `src/acp-env.ts`, `src/acp-env.test.ts`, `src/tool-command.ts`, `src/install-tools.ts`, `package.json`, `README.md`, `SPEC.md`, `tasks/plan.md`  
 **Estimated scope:** M
 
 ### Task 11: Doctor and isolated smoke
@@ -268,6 +269,6 @@ Source: [SPEC.md](../SPEC.md) · Plan: [plan.md](./plan.md)
 | 8 Slot footer | done |
 | 13 Progress indicator | done |
 | 9 Welcome CLI | done |
-| 10 st-acp | pending |
+| 10 st-acp | done |
 | 11 Doctor smoke | pending |
 | 12 README + GH Packages | pending |

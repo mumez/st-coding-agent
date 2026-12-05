@@ -6,6 +6,7 @@ import { defaultToolHome, isToolHome, type ToolHomeSpec } from './homes.js';
 import { truncateOutput } from './output.js';
 import { widgetProgressSink, withProgress } from './progress.js';
 import { runCommand, type RunFn } from './run-command.js';
+import { commandMessageOptions } from './tool-command.js';
 
 export const CLONE_TIMEOUT_MS = 600_000;
 
@@ -128,12 +129,15 @@ export function registerInstallCommand(pi: ExtensionAPI, spec: ToolHomeSpec): vo
         installTool(deps),
       );
       if (ctx.hasUI) ctx.ui.notify(result.message, result.ok ? 'info' : 'error');
-      pi.sendMessage({
-        customType: spec.installCommand,
-        content: result.message,
-        display: true,
-        details: result,
-      });
+      pi.sendMessage(
+        {
+          customType: spec.installCommand,
+          content: result.message,
+          display: true,
+          details: result,
+        },
+        commandMessageOptions(ctx),
+      );
     },
   });
 }

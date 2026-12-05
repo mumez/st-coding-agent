@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { pdsCommandRequest, type PdsCommandRequest } from './pds/command.js';
-import { handleToolCommand, type ToolCommandMessage } from './tool-command.js';
+import { commandMessageOptions, handleToolCommand, type ToolCommandMessage } from './tool-command.js';
 
 function setup(hasUI: boolean) {
   const messages: ToolCommandMessage[] = [];
@@ -83,5 +83,32 @@ describe('handleToolCommand', () => {
     const shown: (string | undefined)[] = [];
     await handleToolCommand('', { ...deps, progress: (text) => shown.push(text) });
     assert.deepEqual(shown, []);
+  });
+
+  it('in RPC mode sends the result and parse problems with triggerTurn so ACP turns end', async () => {
+    const { deps } = setup(true);
+    const sent: [ToolCommandMessage, unknown][] = [];
+    const notices: string[] = [];
+    const rpc = {
+      ...deps,
+      messageOptions: commandMessageOptions({ mode: 'rpc' }),
+      sendMessage: (message: ToolCommandMessage, options?: unknown) => sent.push([message, options]),
+      notify: (message: string) => notices.push(message),
+    };
+    await handleToolCommand('list-slots', rpc);
+    await handleToolCommand('', rpc);
+    assert.deepEqual(notices, []);
+    assert.deepEqual(
+      sent.map(([message, options]) => [message.content.slice(0, 13), options]),
+      [
+        ['Exit code 0.', { triggerTurn: true }],
+        ['Usage: /pds <', { triggerTurn: true }],
+      ],
+    );
+  });
+
+  it('does not trigger a turn outside RPC mode', () => {
+    assert.equal(commandMessageOptions({ mode: 'tui' }), undefined);
+    assert.equal(commandMessageOptions({ mode: 'print' }), undefined);
   });
 });

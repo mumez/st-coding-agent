@@ -5,7 +5,8 @@
   "private": true,
   "type": "module",
   "bin": {
-    "st": "./dist/cli.js"
+    "st": "./dist/cli.js",
+    "st-acp": "./dist/acp.js"
   },
   "files": [
     "dist",
@@ -16,7 +17,7 @@
     "README.md"
   ],
   "scripts": {
-    "build": "tsc",
+    "build": "tsc && node -e \"for (const f of ['dist/cli.js','dist/acp.js']) require('node:fs').chmodSync(f, 0o755)\"",
     "typecheck": "tsc --noEmit",
     "test": "npm run build && node --test \"dist/**/*.test.js\"",
     "sync-skills": "bash scripts/sync-skills.sh --force",
@@ -54,5 +55,8 @@
     "@earendil-works/pi-coding-agent": "^1.7.0",
     "@types/node": "^22.0.0",
     "typescript": "^5.8.0"
+  },
+  "dependencies": {
+    "pi-acp": "^0.0.35"
   }
 }

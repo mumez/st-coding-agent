@@ -111,7 +111,7 @@ POC already covers most of `mcp-skills`, `pds-integration`, `smalltalkci-integra
 
 Document clearly for users:
 
-- Extension-registered slash commands (`/pds`, `/smalltalkci`, `/install-*`) are **not** currently exposed by pi-acp. Prefer natural language → tools, or file-based prompts / skill commands.
+- Extension-registered slash commands (`/pds`, `/smalltalkci`, `/install-*`) are **not** listed by pi-acp (`includeExtensionCommands: false`). Typed anyway, Pi runs them, but pi-acp waits for `agent_end`, so in RPC mode st sends the result with `triggerTurn: true` (`commandMessageOptions`): the model reads it and replies, and the turn ends (one model call per command). Natural language → tools remains the recommended path.
 - LLM tools (`pds`, `smalltalkci`), MCP, and skills still load through Pi RPC when `st` is the command.
 - Welcome header is TUI-only; ACP sessions skip it.
 

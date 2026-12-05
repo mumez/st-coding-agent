@@ -50,7 +50,7 @@ See [todo.md](./todo.md) for acceptance criteria and verification. Order:
 |------|--------|------------|
 | Pi API drift vs POC version | High | Pin Pi minor; run doctor smoke after bumps |
 | `gh skill` CLI / path quirks | Med | Script + lockfile; CI check that `skills/` matches lock |
-| pi-acp ignores extension slash commands | Med | Document; rely on tools in ACP; no fake slash bridge in v0.1 |
+| pi-acp ignores extension slash commands | Med | Document; prefer tools in ACP. Typed commands hung the turn (pi-acp waits for `agent_end`), so in RPC mode the result is sent with `triggerTurn` (decided 2026-12-05) |
 | GitHub Packages auth friction | Med | Document `NODE_AUTH_TOKEN` / `.npmrc` early in README |
 | Welcome double-load with user-installed copy | Low | Only `-e` welcome from `st` CLI; do not declare it in `pi.extensions` for package install path |
 | smalltalk-dev-plugin / pds repos lack tags | Med | Create or choose existing tags at first sync; record in `skills.lock` |
