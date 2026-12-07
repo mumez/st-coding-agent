@@ -33,7 +33,7 @@ Source: [SPEC.md](../SPEC.md) · Plan: [plan.md](./plan.md)
 
 **Verification:**
 - [x] Unit tests pass
-- [x] Manual or doctor later lists MCP names (`st --help` loads extension without error; doctor listing is Task 11)
+- [x] Manual or doctor later lists MCP names (`st --st-doctor` lists them; Task 11)
 
 **Dependencies:** Task 1  
 **Files likely touched:** `src/mcp.ts`, `extensions/smalltalk.ts`, `mcp/.mcp.json`, `src/mcp.test.ts`  
@@ -219,12 +219,12 @@ Source: [SPEC.md](../SPEC.md) · Plan: [plan.md](./plan.md)
 **Description:** Expand `--st-doctor` JSON: skills, MCP, tools, resolved homes, markers, CI image. Add isolated-dir smoke script (POC drive-doctor pattern).
 
 **Acceptance criteria:**
-- [ ] Doctor JSON matches SPEC fields
-- [ ] Smoke never uses real `~/.pi`
+- [x] Doctor JSON matches SPEC fields
+- [x] Smoke never uses real `~/.pi`
 
 **Verification:**
-- [ ] Smoke script exits 0 in CI/local
-- [ ] `npm test`
+- [x] Smoke script exits 0 in CI/local (`npm run smoke` → `scripts/drive-doctor.mjs`)
+- [x] `npm test`
 
 **Dependencies:** Tasks 3–7  
 **Files likely touched:** `src/doctor.ts`, `extensions/smalltalk.ts`, `scripts/drive-doctor.mjs`  

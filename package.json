@@ -20,6 +20,7 @@
     "build": "tsc && node -e \"for (const f of ['dist/cli.js','dist/acp.js']) require('node:fs').chmodSync(f, 0o755)\"",
     "typecheck": "tsc --noEmit",
     "test": "npm run build && node --test \"dist/**/*.test.js\"",
+    "smoke": "npm run build && node scripts/drive-doctor.mjs",
     "sync-skills": "bash scripts/sync-skills.sh --force",
     "prepublishOnly": "npm run build"
   },
