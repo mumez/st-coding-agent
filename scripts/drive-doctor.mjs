@@ -2,15 +2,18 @@
 // Isolated smoke test: run `st --st-doctor` with a temporary HOME, Pi agent dir, and
 // workspace, then check the JSON report. Never reads or writes the real ~/.pi or ~/.st.
 //
-// Usage: node scripts/drive-doctor.mjs [--keep]   (run `npm run build` first)
+// Usage: node scripts/drive-doctor.mjs [--keep] [--cli <path-to-st-cli.js>]
+//   Default cli is this repo's dist/cli.js (run `npm run build` first). Pass --cli to
+//   check an installed package, e.g. <prefix>/lib/node_modules/@mumez/st/dist/cli.js.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
-import { dirname, join, sep } from 'node:path';
+import { dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const repoRoot = dirname(dirname(fileURLToPath(import.meta.url)));
-const cli = join(repoRoot, 'dist/cli.js');
+const cliIndex = process.argv.indexOf('--cli');
+const cli = cliIndex > 0 ? resolve(process.argv[cliIndex + 1] ?? '') : join(repoRoot, 'dist/cli.js');
 const keep = process.argv.includes('--keep');
 const TIMEOUT_MS = 60_000;
 const IMAGE = 'Pharo64-smoke';

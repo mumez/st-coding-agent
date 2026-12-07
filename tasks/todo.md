@@ -235,16 +235,18 @@ Source: [SPEC.md](../SPEC.md) · Plan: [plan.md](./plan.md)
 **Description:** User-facing README: CLI, `pi install`, ACP, install commands, settings, private install from GitHub Packages. Align `publishConfig` / `.npmrc` examples.
 
 **Acceptance criteria:**
-- [ ] Install auth steps for GitHub Packages
-- [ ] All three distribution modes documented
+- [x] Install auth steps for GitHub Packages
+- [x] All three distribution modes documented
 - [ ] SPEC success checklist items that are doc-only checked off in PR description later
 
 **Verification:**
-- [ ] README reviewed against SPEC success criteria
-- [ ] No secrets in examples
+- [x] README reviewed against SPEC success criteria
+- [x] No secrets in examples
 
 **Dependencies:** Tasks 9–11  
-**Files likely touched:** `README.md`, `.npmrc.example`, `package.json`  
+**Files likely touched:** `README.md`, `.npmrc.example`, `package.json`, `.github/workflows/*.yml`
+
+Also: `files` now ships `src/` (the extension imports `../src/*.js`; it was missing from the tarball), drops test files, removes `private: true` (blocks `npm publish`), and raises engines to `>=22.19`. CI runs typecheck, tests, and the doctor smoke on both the repo build and a packed install.  
 **Estimated scope:** S
 
 ### Checkpoint: Complete
@@ -270,5 +272,5 @@ Source: [SPEC.md](../SPEC.md) · Plan: [plan.md](./plan.md)
 | 13 Progress indicator | done |
 | 9 Welcome CLI | done |
 | 10 st-acp | done |
-| 11 Doctor smoke | pending |
-| 12 README + GH Packages | pending |
+| 11 Doctor smoke | done |
+| 12 README + GH Packages | done (PR checklist pending) |
