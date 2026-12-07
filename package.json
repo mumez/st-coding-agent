@@ -2,7 +2,7 @@
   "name": "@mumez/st",
   "version": "0.1.0",
   "description": "Battery-included Smalltalk coding agent built on Pi",
-  "private": true,
+  "license": "MIT",
   "type": "module",
   "bin": {
     "st": "./dist/cli.js",
@@ -10,9 +10,13 @@
   },
   "files": [
     "dist",
+    "!dist/**/*.test.*",
+    "src",
+    "!src/**/*.test.ts",
     "extensions",
     "mcp",
     "skills",
+    "skills.lock",
     "assets",
     "README.md"
   ],
@@ -20,6 +24,7 @@
     "build": "tsc && node -e \"for (const f of ['dist/cli.js','dist/acp.js']) require('node:fs').chmodSync(f, 0o755)\"",
     "typecheck": "tsc --noEmit",
     "test": "npm run build && node --test \"dist/**/*.test.js\"",
+    "smoke": "npm run build && node scripts/drive-doctor.mjs",
     "sync-skills": "bash scripts/sync-skills.sh --force",
     "prepublishOnly": "npm run build"
   },
@@ -45,7 +50,7 @@
     "url": "git+https://github.com/mumez/st-coding-agent.git"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=22.19"
   },
   "peerDependencies": {
     "@earendil-works/pi-coding-agent": "*",

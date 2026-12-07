@@ -1,43 +1,68 @@
 # @mumez/st
 
-Battery-included Smalltalk (Pharo / Squeak) coding agent built on [Pi](https://github.com/earendil-works/pi-mono).
+A ready-to-use coding agent for Smalltalk (Pharo / Squeak), built on [Pi](https://github.com/earendil-works/pi-mono) as a thin layer rather than a fork.
+
+You get the following without adding MCP servers or plugins yourself:
+
+- **Skills**: copies of the [smalltalk-dev-plugin](https://github.com/mumez/smalltalk-dev-plugin) skills (Tonel editing, import/export, lint, test, debugging, …) and the [pharo-dev-spaces](https://github.com/mumez/pharo-dev-spaces) skill, each pinned to a release tag.
+- **MCP servers**: [smalltalk-interop](https://github.com/mumez/smalltalk-interop-mcp-server) (talks to a running image) and [smalltalk-validator](https://github.com/mumez/smalltalk-validator-mcp-server) (Tonel syntax and lint).
+- **Tools and commands**: `pds` for [pharo-dev-spaces](https://github.com/mumez/pharo-dev-spaces) slots and `smalltalkci` for [smalltalkCI](https://github.com/hpi-swa/smalltalkCI) runs. The model can call both as tools, and you can run them yourself as `/pds` and `/smalltalkci`.
+- **Workspace awareness**: st detects `pds.json` and `.smalltalk.ston`, and shows the bound pds slot in the footer as `[slotN]`.
 
 Product spec: [SPEC.md](./SPEC.md).
 
-## Status
+## Requirements
 
-v0.1 scaffold in progress. See [tasks/todo.md](./tasks/todo.md).
+- Node.js **22.19 or later**
+- [`uv`](https://docs.astral.sh/uv/) on `PATH`. st starts the MCP servers with `uvx`.
+- `git` for `/install-pds` and `/install-smalltalkci`
+- A running Pharo image with [Smalltalk Interop Server](https://github.com/mumez/smalltalk-interop-mcp-server) for in-image tools (default port `8086`, override with `SIS_PORT`)
+- A Pi model provider (API key or `pi auth login`). st uses your normal Pi model settings.
 
-## Development
+## Install from GitHub Packages (private)
+
+`@mumez/st` is published privately on GitHub Packages, so npm needs a token that can read it.
+
+1. On GitHub, create a **personal access token (classic)** with the `read:packages` scope. Your account must have access to `mumez/st-coding-agent`.
+2. Point the `@mumez` scope at GitHub Packages. Copy [`.npmrc.example`](./.npmrc.example) to `~/.npmrc`, or add its two lines to your existing `~/.npmrc`:
+
+   ```ini
+   @mumez:registry=https://npm.pkg.github.com
+   //npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}
+   ```
+
+3. Export the token in your shell profile. Do not write the token itself into `.npmrc`, and do not commit it:
+
+   ```bash
+   export NODE_AUTH_TOKEN=<your token>
+   ```
+
+Only the `@mumez` scope uses GitHub Packages. Pi and the other dependencies still come from the public npm registry.
+
+## Three ways to run st
+
+### 1. `st` CLI
 
 ```bash
-npm install
-npm test
-npm run typecheck
-node dist/cli.js --version
-```
-
-### Skills
-
-Bundled skills under `skills/` are pinned copies from upstream tags (`skills.lock`). Refresh with:
-
-```bash
-npm run sync-skills   # requires `gh` with `gh skill`
-```
-
-Current pins: `mumez/smalltalk-dev-plugin@v2.4.1`, `mumez/pharo-dev-spaces@v1.3.1` (`pharo-dev-spaces` skill). Users may install newer skills into their own agent skill directories without waiting for an `@mumez/st` release.
-
-## Private install (GitHub Packages)
-
-```bash
-# copy .npmrc.example → ~/.npmrc (or project .npmrc) and set NODE_AUTH_TOKEN
 npm install -g @mumez/st
-st
+st                  # interactive session with the st welcome header
+st --st-doctor      # print what st loaded as JSON, then exit
 ```
 
-## ACP clients (Zed, pharo-agentic-browser)
+`st` accepts every Pi flag and argument. For example, `st -p "explain this package"` runs one prompt in print mode.
 
-`st-acp` is an [ACP](https://agentclientprotocol.com) server. It runs [pi-acp](https://github.com/svkozak/pi-acp) with `PI_ACP_PI_COMMAND` set to this package's `st`, so every session loads the st extension, bundled skills, MCP servers, and the `pds` / `smalltalkci` tools. A `PI_ACP_PI_COMMAND` already in the environment is overridden.
+### 2. As an extension in an existing Pi
+
+```bash
+pi install npm:@mumez/st
+pi
+```
+
+This loads the same extension, skills, MCP servers, and tools into `pi`. The st welcome header is shown only by the `st` CLI. `pi install` uses npm, so it needs the same `~/.npmrc` and `NODE_AUTH_TOKEN` setup as above.
+
+### 3. ACP clients (Zed, pharo-agentic-browser)
+
+`st-acp` is an [ACP](https://agentclientprotocol.com) server that ships with the package. It runs [pi-acp](https://github.com/svkozak/pi-acp) with `PI_ACP_PI_COMMAND` set to this package's `st`, so every session loads the st extension, bundled skills, MCP servers, and the `pds` / `smalltalkci` tools. st overrides any `PI_ACP_PI_COMMAND` already set in the environment.
 
 Zed (`settings.json`):
 
@@ -52,13 +77,136 @@ Zed (`settings.json`):
 }
 ```
 
-Other ACP clients such as pharo-agentic-browser: register `st-acp` (no arguments) as the agent command. If the client does not inherit your shell `PATH`, use the absolute path from `which st-acp`.
+Other ACP clients such as pharo-agentic-browser: register `st-acp` (no arguments) as the agent command. If the client does not inherit your shell `PATH`, use the absolute path printed by `which st-acp`.
 
-The model is Pi's default from your Pi settings (`~/.pi/agent/settings.json`); pi-acp does not pass `--model`.
+Equivalent setup with a separately installed `pi-acp`: `"command": "pi-acp"` with `"env": { "PI_ACP_PI_COMMAND": "st" }`, provided `st` is on `PATH`.
 
-### Slash commands over ACP
+pi-acp does not pass `--model`, so the model comes from your Pi settings (`~/.pi/agent/settings.json`).
+
+#### Slash commands over ACP
 
 - The client's command list shows only pi-acp built-ins, file-based prompts, and `skill:*` commands. pi-acp does not list extension commands, so `/pds`, `/smalltalkci`, `/install-pds`, and `/install-smalltalkci` do not appear there.
-- You can still type them. Over ACP (Pi RPC mode), st adds the command result to the session and starts a model turn, which reads the result and replies; without that turn the ACP prompt would never finish. Each such command therefore costs one model call. In the terminal `st`, they run without the model.
-- Asking in natural language ("which pds slots are running?", "run smalltalkCI") uses the `pds` / `smalltalkci` tools and works the same way in both.
-- The progress line, `[slotN]` footer, and welcome header are terminal-only.
+- You can still type them. Over ACP (Pi RPC mode), st adds the command result to the session and starts a model turn that reads the result and replies; without that turn the ACP prompt would never finish. Each such command therefore costs one model call. In the terminal `st`, they run without the model.
+- Natural-language requests ("which pds slots are running?", "run smalltalkCI") use the `pds` / `smalltalkci` tools and behave the same in both.
+- The progress line, the `[slotN]` footer, and the welcome header appear only in the terminal.
+
+## Check the installation
+
+```bash
+st --st-doctor
+```
+
+`st --st-doctor` prints one JSON object and exits:
+
+| Field | Meaning |
+|---|---|
+| `version` | `@mumez/st` version |
+| `skills` | Bundled skills that Pi loaded |
+| `mcpServers` | Registered MCP servers (`smalltalk-interop`, `smalltalk-validator`) |
+| `tools` | st tools (`pds`, `smalltalkci`) |
+| `homes.pds`, `homes.smalltalkCI` | Resolved checkout and its source (`env` or `default`), or `home: null` with a `problem` telling you how to install it |
+| `markers` | Workspace search root, every `.smalltalk.ston` found (nearest first), and the nearest `pds.json` |
+| `smalltalkCiImage` | Image smalltalkCI uses when `-s` is omitted |
+
+The doctor does not connect to the MCP servers or run the tools, so a missing `uv` or a stopped image does not show up here.
+
+## pharo-dev-spaces and smalltalkCI
+
+Neither tool is bundled. st finds each checkout this way:
+
+| Tool | Lookup order | Install command |
+|---|---|---|
+| pharo-dev-spaces | `PDS_HOME` → `~/.st/pharo-dev-spaces` | `/install-pds` |
+| smalltalkCI | `SMALLTALK_CI_HOME` → `~/.st/smalltalkCI` | `/install-smalltalkci` |
+
+The install commands shallow-clone the upstream repository into `~/.st/…`. If a valid checkout is already there, they leave it alone and tell you how to update it with `git pull`. If something else is in the way, they ask before moving it aside to a `.bak-<timestamp>` directory, and nothing is deleted. An environment variable is used only if it is an absolute path to a valid checkout.
+
+### Commands
+
+| Command | Behavior |
+|---|---|
+| `/pds <args…> [--connect-slot N]` | Run `pds` without the model. With `--connect-slot N`, st waits for that slot's SIS port and points `smalltalk-interop` at it, and the footer shows `[slotN]`. |
+| `/smalltalkci [-s <image>] [<path/.smalltalk.ston>]` | Run smalltalkCI. Without a path, st uses the workspace's `.smalltalk.ston` if exactly one was found. |
+| `/install-pds`, `/install-smalltalkci` | Clone the tool into `~/.st`. |
+
+Examples:
+
+```text
+/pds list-slots
+/pds slot 1 up --connect-slot 1
+/smalltalkci
+/smalltalkci -s Pharo64-13 /abs/path/to/.smalltalk.ston
+```
+
+To run tests in the image smalltalk-interop is connected to, ask for them in plain language; st uses the interop test tools. smalltalkCI is for CI-style runs in a fresh image.
+
+## Settings
+
+### smalltalkCI image
+
+When `-s` is omitted, the image is the first of:
+
+1. `ST_SMALLTALK_CI_IMAGE` environment variable
+2. `smalltalkCiImage` in `~/.st/settings.json`
+3. `Pharo64-14`
+
+```json
+{
+  "smalltalkCiImage": "Pharo64-14"
+}
+```
+
+### Environment variables
+
+| Variable | Purpose |
+|---|---|
+| `PDS_HOME` | pharo-dev-spaces checkout (overrides `~/.st/pharo-dev-spaces`) |
+| `SMALLTALK_CI_HOME` | smalltalkCI checkout (overrides `~/.st/smalltalkCI`) |
+| `ST_SMALLTALK_CI_IMAGE` | Default smalltalkCI image |
+| `SIS_PORT` | Smalltalk Interop Server port for `smalltalk-interop` (default `8086`) |
+
+### Workspace markers
+
+At the start of each agent turn, st walks from the current directory up to the git root (or to the filesystem root outside a git repository). It collects every `.smalltalk.ston` and the nearest `pds.json`, and adds their absolute paths to the system prompt. st never starts slots or runs smalltalkCI on its own.
+
+## Skills
+
+The `skills/` directory holds copies of upstream skills, each pinned to a release tag recorded in [`skills.lock`](./skills.lock). Current pins:
+
+- `mumez/smalltalk-dev-plugin@v2.4.1`
+- `mumez/pharo-dev-spaces@v1.3.1` (`pharo-dev-spaces` skill)
+
+st does not update skills at runtime. To use a newer upstream skill before the next st release, install it into your own Pi skill directory.
+
+## Development
+
+```bash
+npm install
+npm run typecheck
+npm test              # build + unit tests
+npm run smoke         # build + isolated `st --st-doctor` check
+node dist/cli.js --version
+```
+
+`npm run smoke` (`scripts/drive-doctor.mjs`) runs `st --st-doctor` with a temporary `HOME`, Pi agent directory, and workspace, then checks every report field. It fails if the real `~/.pi` changes during the run. To check an installed package instead of the repo build, pass `--cli <prefix>/lib/node_modules/@mumez/st/dist/cli.js`. Add `--keep` to keep the sandbox for inspection.
+
+Refresh the pinned skills (requires `gh` with `gh skill`):
+
+```bash
+npm run sync-skills
+```
+
+### CI and releases
+
+- [`ci.yml`](./.github/workflows/ci.yml) runs on pushes to `main` and on pull requests, on Node 22.19 and 24. It runs the typecheck, the unit tests, the doctor smoke against the repo build, and the doctor smoke against a packed tarball installed into a temporary prefix.
+- [`publish.yml`](./.github/workflows/publish.yml) publishes to GitHub Packages when a `v*` tag is pushed. The tag must match the `package.json` version. The job authenticates with the workflow's `GITHUB_TOKEN` and needs no extra secrets.
+
+```bash
+npm version patch     # bumps package.json and creates the v* tag
+git push --follow-tags
+```
+
+
+## License
+
+[MIT](./LICENSE)

@@ -16,7 +16,7 @@ Correct these before implementation if wrong:
 6. `pds` and `smalltalkCI` are not vendored into npm. `/install-pds` and `/install-smalltalkci` clone into `~/.st/…`. `PDS_HOME` / `SMALLTALK_CI_HOME` override that default when set.
 7. Tonel LSP is out of v0.1.
 8. Documents and code comments are English; user-facing CLI help is English.
-9. Node engines: `>=22` (aligned with current Pi / POC). Prefer current LTS in CI.
+9. Node engines: `>=22.19` (Pi requires 22.19+). Prefer current LTS in CI.
 10. Source of truth for extension behavior is TypeScript; Pi loads extension TS via its loader (jiti). The `st` bin is a small JS shim that resolves Pi and passes `-e` at the package root (and, for interactive CLI, `extensions/welcome.ts`).
 11. Active interop slot is shown with Pi `ctx.ui.setStatus` (footer), e.g. `[slot1]`.
 12. Workspace markers: `pds.json` and `.smalltalk.ston`, discovered by walking from cwd upward to the git root (or filesystem root if not a git repo).
