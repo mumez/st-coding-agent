@@ -9,7 +9,7 @@ You get the following without adding MCP servers or plugins yourself:
 - **Tools and commands**: `pds` for [pharo-dev-spaces](https://github.com/mumez/pharo-dev-spaces) slots and `smalltalkci` for [smalltalkCI](https://github.com/hpi-swa/smalltalkCI) runs. The model can call both as tools, and you can run them yourself as `/pds` and `/smalltalkci`.
 - **Workspace awareness**: st detects `pds.json` and `.smalltalk.ston`, and shows the bound pds slot in the footer as `[slotN]`.
 
-Product spec: [SPEC.md](./SPEC.md).
+Release notes: [CHANGES.md](./CHANGES.md).
 
 ## Requirements
 
