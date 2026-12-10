@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, writeSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -11,19 +11,12 @@ import { PDS_HOME_SPEC } from '../src/pds/home.js';
 import { loadStSettings, resolveSmalltalkCiImage, stSettingsPath } from '../src/settings.js';
 import { registerSmalltalkCi } from '../src/smalltalkci/index.js';
 import { SMALLTALK_CI_HOME_SPEC } from '../src/smalltalkci/home.js';
+import { readPackageVersion, ST_VERSION_FLAG } from '../src/version.js';
 import { findWorkspaceMarkers, workspacePromptParagraph } from '../src/workspace.js';
 
 const packageRoot = dirname(dirname(fileURLToPath(import.meta.url)));
+const packageJsonPath = join(packageRoot, 'package.json');
 const mcpPath = join(packageRoot, 'mcp/.mcp.json');
-
-function packageVersion(): string {
-  try {
-    const pkg = JSON.parse(readFileSync(join(packageRoot, 'package.json'), 'utf8')) as { version?: string };
-    return pkg.version ?? '?';
-  } catch {
-    return '?';
-  }
-}
 
 export default function (pi: ExtensionAPI): void {
   const mcpServers = loadMcpServers(mcpPath);
@@ -34,6 +27,13 @@ export default function (pi: ExtensionAPI): void {
   registerPds(pi, { mcpServers });
   registerSmalltalkCi(pi);
 
+  // The `st` CLI answers this flag itself. Registering it covers `pi -p --st-version` and --help.
+  pi.registerFlag(ST_VERSION_FLAG, {
+    description: 'Print the st version, then exit',
+    type: 'boolean',
+    default: false,
+  });
+
   pi.registerFlag(DOCTOR_FLAG, {
     description:
       'Print a JSON report of st skills, MCP servers, tools, tool homes, workspace markers, and the smalltalkCI image, then exit',
@@ -42,10 +42,15 @@ export default function (pi: ExtensionAPI): void {
   });
 
   pi.on('session_start', (_event, ctx) => {
+    if (pi.getFlag(ST_VERSION_FLAG) === true) {
+      // fd 1 directly: Pi redirects process.stdout to stderr outside interactive mode.
+      writeSync(1, `${readPackageVersion(packageJsonPath)}\n`);
+      process.exit(0);
+    }
     if (pi.getFlag(DOCTOR_FLAG) !== true) return;
     const userHome = homedir();
     const report = buildDoctorReport({
-      version: packageVersion(),
+      version: readPackageVersion(packageJsonPath),
       packageRoot,
       commands: pi.getCommands(),
       mcpServerNames: pi

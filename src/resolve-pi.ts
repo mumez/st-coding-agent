@@ -36,7 +36,8 @@ export function resolvePiCliPath(deps: ResolvePiCliDeps): string {
   return join(dirname(packageJsonPath), 'dist/bundle/cli.js');
 }
 
-function resolvePiPackageJson(deps: ResolvePiCliDeps): string {
+/** Locate the installed Pi package's package.json, even when its exports hide it. */
+export function resolvePiPackageJson(deps: ResolvePiCliDeps): string {
   try {
     return deps.resolvePackageJson();
   } catch (error) {

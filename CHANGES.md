@@ -1,5 +1,10 @@
 # Changes
 
+## Unreleased
+
+- `st --version` / `-v` prints the st version and the Pi version it runs on (`0.1.0 - based on pi 1.7.0`) instead of only the Pi version.
+- New `--st-version` flag prints only the st version. It also works as `pi -p --st-version` when st is installed with `pi install`.
+
 ## v0.1.0
 
 First release of `@mumez/st`, a Smalltalk (Pharo / Squeak) coding agent built as a thin layer on Pi (`@earendil-works/pi-coding-agent`), not a fork. Published privately on GitHub Packages.

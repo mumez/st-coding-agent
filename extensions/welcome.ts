@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { VERSION, type ExtensionAPI } from '@earendil-works/pi-coding-agent';
 import { truncateToWidth } from '@earendil-works/pi-tui';
+import { readPackageVersion } from '../src/version.js';
 import { parseBanner, ST_URL, welcomeLines } from '../src/welcome.js';
 
 /**
@@ -21,20 +22,11 @@ function readBanner(): string[] {
   return ['st'];
 }
 
-function stVersion(): string {
-  try {
-    const pkg = JSON.parse(readFileSync(join(packageRoot, 'package.json'), 'utf8')) as { version?: string };
-    return pkg.version ?? '?';
-  } catch {
-    return '?';
-  }
-}
-
 export default function (pi: ExtensionAPI): void {
   pi.on('session_start', async (_event, ctx) => {
     if (ctx.mode !== 'tui') return;
     const banner = readBanner();
-    const version = stVersion();
+    const version = readPackageVersion(join(packageRoot, 'package.json'));
     ctx.ui.setHeader((_tui, theme) => ({
       render: (width: number) =>
         welcomeLines({
