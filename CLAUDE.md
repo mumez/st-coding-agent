@@ -20,7 +20,8 @@ src/                     TypeScript sources, compiled to dist/. Unit tests sit n
   cli.ts                 `st` bin (dist/cli.js): resolve Pi, prepend `-e <packageRoot>`, add `-e extensions/welcome.ts` for interactive TUI only
   acp.ts, acp-env.ts     `st-acp` bin (dist/acp.js): run pi-acp in-process with PI_ACP_PI_COMMAND = absolute dist/cli.js
   resolve-pi.ts          locate the Pi CLI and build its argv
-  welcome-argv.ts        shouldLoadWelcome(argv)
+  welcome-argv.ts        shouldLoadWelcome(argv), Pi subcommand and value-option lists
+  version.ts             --version / --st-version: argv detection, package.json version, output format
   welcome.ts             header line building (pure)
   mcp.ts                 load mcp/.mcp.json, expand ${VAR:-default}, st system-prompt paragraph
   pds/, smalltalkci/     one directory per feature: index.ts (register), tool.ts (runner), command.ts (slash parsing), home.ts (home spec)

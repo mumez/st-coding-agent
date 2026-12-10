@@ -93,8 +93,12 @@ pi-acp does not pass `--model`, so the model comes from your Pi settings (`~/.pi
 ## Check the installation
 
 ```bash
+st --version      # st and Pi versions, e.g. "0.1.0 - based on pi 1.7.0" (also -v)
+st --st-version   # st version only, e.g. "0.1.0"
 st --st-doctor
 ```
+
+If you installed st with `pi install`, use `pi -p --st-version`. `pi --version` still prints only the Pi version.
 
 `st --st-doctor` prints one JSON object and exits:
 

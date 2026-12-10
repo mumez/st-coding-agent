@@ -4,7 +4,14 @@ import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildPiArgv, PI_PACKAGE_NAME, resolvePiCliPath } from './resolve-pi.js';
+import {
+  buildPiArgv,
+  PI_PACKAGE_NAME,
+  resolvePiCliPath,
+  resolvePiPackageJson,
+  type ResolvePiCliDeps,
+} from './resolve-pi.js';
+import { formatVersion, readPackageVersion, requestedVersion } from './version.js';
 import { shouldLoadWelcome } from './welcome-argv.js';
 
 const packageRoot = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -14,13 +21,24 @@ function resolvePiPackageJsonFromNode(): string {
   return require.resolve(`${PI_PACKAGE_NAME}/package.json`);
 }
 
-const cli = resolvePiCliPath({
+const piDeps: ResolvePiCliDeps = {
   resolvePackageJson: resolvePiPackageJsonFromNode,
   resolvePaths: () => require.resolve.paths(PI_PACKAGE_NAME),
   existsSync,
-});
+};
 
 const userArgs = process.argv.slice(2);
+const version = requestedVersion(userArgs);
+if (version !== null) {
+  const stVersion = readPackageVersion(join(packageRoot, 'package.json'));
+  // --st-version must work even when Pi cannot be resolved.
+  console.log(
+    version === 'st' ? stVersion : formatVersion(stVersion, readPackageVersion(resolvePiPackageJson(piDeps))),
+  );
+  process.exit(0);
+}
+
+const cli = resolvePiCliPath(piDeps);
 const welcome = shouldLoadWelcome(userArgs, {
   stdinIsTTY: process.stdin.isTTY === true,
   stdoutIsTTY: process.stdout.isTTY === true,

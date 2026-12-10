@@ -24,6 +24,7 @@ describe('shouldLoadWelcome', () => {
       ['-h'],
       ['--version'],
       ['-v'],
+      ['--st-version'],
       ['--export', 'a.jsonl'],
       ['--list-models'],
     ]) {
