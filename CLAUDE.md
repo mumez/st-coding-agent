@@ -21,6 +21,7 @@ src/                     TypeScript sources, compiled to dist/. Unit tests sit n
   acp.ts, acp-env.ts     `st-acp` bin (dist/acp.js): run pi-acp in-process with PI_ACP_PI_COMMAND = absolute dist/cli.js
   resolve-pi.ts          locate the Pi CLI and build its argv
   welcome-argv.ts        shouldLoadWelcome(argv), Pi subcommand and value-option lists
+  pi-update.ts           detect `st update` runs that would update Pi itself, and the refusal text
   version.ts             --version / --st-version: argv detection, package.json version, output format
   welcome.ts             header line building (pure)
   mcp.ts                 load mcp/.mcp.json, expand ${VAR:-default}, st system-prompt paragraph

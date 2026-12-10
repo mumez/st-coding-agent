@@ -4,6 +4,7 @@ import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { PI_SELF_UPDATE_REFUSAL, updatesPiItself } from './pi-update.js';
 import {
   buildPiArgv,
   PI_PACKAGE_NAME,
@@ -36,6 +37,11 @@ if (version !== null) {
     version === 'st' ? stVersion : formatVersion(stVersion, readPackageVersion(resolvePiPackageJson(piDeps))),
   );
   process.exit(0);
+}
+
+if (updatesPiItself(userArgs)) {
+  console.error(PI_SELF_UPDATE_REFUSAL);
+  process.exit(1);
 }
 
 const cli = resolvePiCliPath(piDeps);
