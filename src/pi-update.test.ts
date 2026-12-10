@@ -37,6 +37,12 @@ describe('updatesPiItself', () => {
     ['-h'],
     ['--self', '--help'],
     ['pi', '-h'],
+    ['--bogus'],
+    ['--version'],
+    ['--force', '--bogus'],
+    ['--catalog', 'https://example.com'],
+    ['--models', 'pi'],
+    ['-e', 'pi'],
   ]) {
     it(`is false for ${['update', ...args].join(' ')}`, () => {
       assert.equal(updatesPiItself(['update', ...args]), false);
