@@ -8,14 +8,15 @@ import { fileURLToPath } from 'node:url';
 
 const distDir = dirname(fileURLToPath(import.meta.url));
 const packageRoot = dirname(distDir);
+const piRoot = join(packageRoot, 'node_modules/@earendil-works/pi-coding-agent');
 const home = mkdtempSync(join(tmpdir(), 'st-cli-test-'));
 
 function versionIn(packageDir: string): string {
   return (JSON.parse(readFileSync(join(packageDir, 'package.json'), 'utf8')) as { version: string }).version;
 }
 
-function runSt(...args: string[]) {
-  return spawnSync(process.execPath, [join(distDir, 'cli.js'), ...args], {
+function runNode(script: string, args: string[]) {
+  return spawnSync(process.execPath, [script, ...args], {
     encoding: 'utf8',
     timeout: 30_000,
     input: '',
@@ -30,11 +31,20 @@ function runSt(...args: string[]) {
   });
 }
 
+function runSt(...args: string[]) {
+  return runNode(join(distDir, 'cli.js'), args);
+}
+
+/** Bare Pi with this package as an extension, as after `pi install`. MCP servers are not started. */
+function runPi(...args: string[]) {
+  return runNode(join(piRoot, 'dist/bundle/cli.js'), ['-e', packageRoot, '--no-mcp', '--no-session', ...args]);
+}
+
 describe('st version flags', () => {
   after(() => rmSync(home, { recursive: true, force: true }));
 
   const st = versionIn(packageRoot);
-  const pi = versionIn(join(packageRoot, 'node_modules/@earendil-works/pi-coding-agent'));
+  const pi = versionIn(piRoot);
 
   for (const flag of ['--version', '-v']) {
     it(`${flag} prints the st and Pi versions`, () => {
@@ -47,6 +57,18 @@ describe('st version flags', () => {
   it('--st-version prints only the st version', () => {
     const result = runSt('--st-version');
     assert.equal(result.stdout, `${st}\n`);
+    assert.equal(result.status, 0);
+  });
+
+  it('pi -p --st-version prints only the st version through the extension', () => {
+    const result = runPi('-p', '--st-version');
+    assert.equal(result.stdout, `${st}\n`, result.stderr);
+    assert.equal(result.status, 0);
+  });
+
+  it('the extension lists --st-version in --help', () => {
+    const result = runPi('--help');
+    assert.match(result.stdout, /^\s*--st-version\s+Print the st version/m, result.stderr);
     assert.equal(result.status, 0);
   });
 });
