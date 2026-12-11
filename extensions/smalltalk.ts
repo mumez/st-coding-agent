@@ -6,12 +6,12 @@ import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 import { buildDoctorReport, DOCTOR_FLAG, writeDoctorReport } from '../src/doctor.js';
 import { resolveToolHome } from '../src/homes.js';
 import { appendStSystemPrompt, loadMcpServers, toMcpServerConfig } from '../src/mcp.js';
-import { registerPds } from '../src/pds/index.js';
 import { PDS_HOME_SPEC } from '../src/pds/home.js';
+import { registerPds } from '../src/pds/index.js';
 import { loadStSettings, resolveSmalltalkCiImage, stSettingsPath } from '../src/settings.js';
 import { registerSkillsUpdate } from '../src/skills-update/index.js';
-import { registerSmalltalkCi } from '../src/smalltalkci/index.js';
 import { SMALLTALK_CI_HOME_SPEC } from '../src/smalltalkci/home.js';
+import { registerSmalltalkCi } from '../src/smalltalkci/index.js';
 import { readPackageVersion, ST_VERSION_FLAG } from '../src/version.js';
 import { findWorkspaceMarkers, workspacePromptParagraph } from '../src/workspace.js';
 
@@ -63,7 +63,10 @@ export default function (pi: ExtensionAPI): void {
       pdsHome: resolveToolHome(PDS_HOME_SPEC, process.env, userHome, existsSync),
       smalltalkCiHome: resolveToolHome(SMALLTALK_CI_HOME_SPEC, process.env, userHome, existsSync),
       markers: findWorkspaceMarkers(ctx.cwd),
-      smalltalkCiImage: resolveSmalltalkCiImage(process.env, loadStSettings(stSettingsPath(userHome))),
+      smalltalkCiImage: resolveSmalltalkCiImage(
+        process.env,
+        loadStSettings(stSettingsPath(userHome)),
+      ),
     });
     writeDoctorReport(report);
     process.exit(0);

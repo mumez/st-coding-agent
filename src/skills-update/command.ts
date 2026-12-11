@@ -1,4 +1,4 @@
-import { isProblem, splitCommandLine, type Problem } from '../slash-commands.js';
+import { isProblem, type Problem, splitCommandLine } from '../slash-commands.js';
 
 export const UPDATE_ST_SKILLS_USAGE = 'Usage: /update-st-skills [--force]';
 
@@ -11,7 +11,9 @@ export function updateStSkillsRequest(text: string): UpdateStSkillsRequest | Pro
   if (split.tokens.length === 0) return { force: false };
   if (split.tokens.length === 1 && split.tokens[0] === '--force') return { force: true };
   if (split.tokens.every((token) => token === '--force')) {
-    return { problem: `Unexpected arguments: ${split.tokens.join(' ')}. ${UPDATE_ST_SKILLS_USAGE}` };
+    return {
+      problem: `Unexpected arguments: ${split.tokens.join(' ')}. ${UPDATE_ST_SKILLS_USAGE}`,
+    };
   }
   const unknown = split.tokens.find((token) => token !== '--force') ?? split.tokens[0];
   return { problem: `Unknown argument: ${unknown}. ${UPDATE_ST_SKILLS_USAGE}` };

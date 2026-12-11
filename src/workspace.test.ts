@@ -5,8 +5,8 @@ import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import {
   findWorkspaceMarkers,
-  workspacePromptParagraph,
   type WorkspaceMarkers,
+  workspacePromptParagraph,
 } from './workspace.js';
 
 function tempTree(): string {
@@ -85,7 +85,10 @@ describe('findWorkspaceMarkers', () => {
 
 describe('workspacePromptParagraph', () => {
   it('returns null when no markers were found', () => {
-    assert.equal(workspacePromptParagraph({ searchRoot: '/r', stonPaths: [], pdsJson: null }), null);
+    assert.equal(
+      workspacePromptParagraph({ searchRoot: '/r', stonPaths: [], pdsJson: null }),
+      null,
+    );
   });
 
   it('mentions the single .ston and pds.json with absolute paths', () => {

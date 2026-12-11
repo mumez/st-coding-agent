@@ -74,7 +74,9 @@ export function widgetProgressSink(ctx: ProgressContext): ProgressSink | undefin
 /** A sink that streams the progress line as a partial tool result, only in the interactive TUI. */
 export function toolUpdateProgressSink(
   ctx: { mode: string },
-  onUpdate: ((partial: { content: { type: 'text'; text: string }[]; details: undefined }) => void) | undefined,
+  onUpdate:
+    | ((partial: { content: { type: 'text'; text: string }[]; details: undefined }) => void)
+    | undefined,
 ): ProgressSink | undefined {
   if (ctx.mode !== 'tui' || !onUpdate) return undefined;
   return (text) => {

@@ -6,18 +6,21 @@ import { describe, it } from 'node:test';
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 import type { RunOptions, RunResult } from '../run-command.js';
 import { registerSkillsUpdate } from './index.js';
-import { PDS_REPO, PLUGIN_REPO, nodeSkillsUpdateFs, type SkillsUpdateFs } from './tool.js';
+import { nodeSkillsUpdateFs, PDS_REPO, PLUGIN_REPO, type SkillsUpdateFs } from './tool.js';
 
-type Handler = (text: string, ctx: {
-  mode: string;
-  hasUI: boolean;
-  signal?: AbortSignal;
-  ui: {
-    notify: (message: string, level: string) => void;
-    setWidget: (key: string, content: string[] | undefined) => void;
-    confirm: (title: string, message: string) => Promise<boolean>;
-  };
-}) => Promise<void>;
+type Handler = (
+  text: string,
+  ctx: {
+    mode: string;
+    hasUI: boolean;
+    signal?: AbortSignal;
+    ui: {
+      notify: (message: string, level: string) => void;
+      setWidget: (key: string, content: string[] | undefined) => void;
+      confirm: (title: string, message: string) => Promise<boolean>;
+    };
+  },
+) => Promise<void>;
 
 function fakePi() {
   const tools: string[] = [];
@@ -72,7 +75,11 @@ function ghRun(installs: string[][]): (argv: string[], options: RunOptions) => P
 describe('registerSkillsUpdate', () => {
   it('registers the slash command and no LLM tool', () => {
     const { pi, tools, commands } = fakePi();
-    registerSkillsUpdate(pi, { packageRoot: '/pkg', run: async () => ({ exitCode: 0, stdout: '', stderr: '' }), fs: nodeSkillsUpdateFs });
+    registerSkillsUpdate(pi, {
+      packageRoot: '/pkg',
+      run: async () => ({ exitCode: 0, stdout: '', stderr: '' }),
+      fs: nodeSkillsUpdateFs,
+    });
     assert.deepEqual(tools, []);
     assert.deepEqual(
       commands.map((command) => command.name),

@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { RunOptions, RunResult } from '../run-command.js';
 import {
+  type RunSmalltalkCiInput,
   runSmalltalkCi,
   SMALLTALK_CI_TIMEOUT_MS,
-  type RunSmalltalkCiInput,
   type SmalltalkCiResult,
 } from './tool.js';
 
@@ -151,12 +151,17 @@ test('a missing ston file does not run', async () => {
 });
 
 test('an unresolved home does not run and reports the problem', async () => {
-  const { runs, input } = driver({ home: { problem: 'smalltalkCI was not found. Run /install-smalltalkci.' } });
+  const { runs, input } = driver({
+    home: { problem: 'smalltalkCI was not found. Run /install-smalltalkci.' },
+  });
   assertRejected(await runSmalltalkCi(input), runs, /Run \/install-smalltalkci/);
 });
 
 test('-s without an image name does not run', async () => {
-  for (const args of [[ston, '-s'], ['-s', '--foo', ston]]) {
+  for (const args of [
+    [ston, '-s'],
+    ['-s', '--foo', ston],
+  ]) {
     const { runs, input } = driver({ args });
     assertRejected(await runSmalltalkCi(input), runs, /-s or --smalltalk/);
   }

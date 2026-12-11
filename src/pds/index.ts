@@ -4,14 +4,14 @@ import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 import { Type } from 'typebox';
 import { resolveToolHome } from '../homes.js';
 import { registerInstallCommand } from '../install-tools.js';
-import { toInteropConfigForPort, type McpServerEntry } from '../mcp.js';
+import { type McpServerEntry, toInteropConfigForPort } from '../mcp.js';
 import { toolUpdateProgressSink, withProgress } from '../progress.js';
 import { runCommand } from '../run-command.js';
 import { registerToolCommand } from '../tool-command.js';
 import { pdsCommandRequest } from './command.js';
-import { createSlotStatus, type StatusUI } from './slot-status.js';
 import { PDS_HOME_SPEC } from './home.js';
-import { MAX_SLOT, MIN_SLOT, portOpen, runPds, type InteropBinding } from './tool.js';
+import { createSlotStatus, type StatusUI } from './slot-status.js';
+import { type InteropBinding, MAX_SLOT, MIN_SLOT, portOpen, runPds } from './tool.js';
 
 const parameters = Type.Object({
   args: Type.Array(Type.String({ minLength: 1 }), {
@@ -36,7 +36,10 @@ export function registerPds(
   function registerInterop(binding: InteropBinding): void {
     const entry = options.mcpServers[binding.server];
     if (!entry) throw new Error(`MCP server ${binding.server} is not configured.`);
-    pi.registerMcpServer(binding.server, toInteropConfigForPort(entry, process.env, binding.sisPort));
+    pi.registerMcpServer(
+      binding.server,
+      toInteropConfigForPort(entry, process.env, binding.sisPort),
+    );
   }
 
   const slotStatus = createSlotStatus();
@@ -76,15 +79,18 @@ export function registerPds(
     executionMode: 'sequential',
     parameters,
     async execute(_toolCallId, params, signal, onUpdate, ctx) {
-      return withProgress(toolUpdateProgressSink(ctx, onUpdate), `pds ${params.args.join(' ')}`, () =>
-        execute(params, signal, ctx.ui),
+      return withProgress(
+        toolUpdateProgressSink(ctx, onUpdate),
+        `pds ${params.args.join(' ')}`,
+        () => execute(params, signal, ctx.ui),
       );
     },
   });
 
   registerToolCommand(pi, {
     name: 'pds',
-    description: 'Run pharo-dev-spaces directly, without the model: /pds <pds args...> [--connect-slot N]',
+    description:
+      'Run pharo-dev-spaces directly, without the model: /pds <pds args...> [--connect-slot N]',
     parse: pdsCommandRequest,
     execute: (request, signal, ctx) => execute(request, signal, ctx.ui),
   });

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { acpEnvironment, resolvePiAcpEntry, stCommandProblem, stCommandPath } from './acp-env.js';
+import { acpEnvironment, resolvePiAcpEntry, stCommandPath, stCommandProblem } from './acp-env.js';
 
 describe('stCommandPath', () => {
   it('points at the built st CLI inside the package', () => {
@@ -17,11 +17,17 @@ describe('acpEnvironment', () => {
 
 describe('stCommandProblem', () => {
   it('is null when st is executable', () => {
-    assert.equal(stCommandProblem('/pkg/dist/cli.js', () => true), null);
+    assert.equal(
+      stCommandProblem('/pkg/dist/cli.js', () => true),
+      null,
+    );
   });
 
   it('explains how to fix a missing or non-executable st', () => {
-    assert.match(stCommandProblem('/pkg/dist/cli.js', () => false)!, /\/pkg\/dist\/cli\.js.*npm run build/);
+    assert.match(
+      stCommandProblem('/pkg/dist/cli.js', () => false)!,
+      /\/pkg\/dist\/cli\.js.*npm run build/,
+    );
   });
 });
 

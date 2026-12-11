@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { buildDoctorReport, packageSkillNames, writeDoctorReport, type DoctorInputs } from './doctor.js';
+import {
+  buildDoctorReport,
+  type DoctorInputs,
+  packageSkillNames,
+  writeDoctorReport,
+} from './doctor.js';
 
 const root = '/opt/st';
 
@@ -9,10 +14,26 @@ function inputs(overrides: Partial<DoctorInputs> = {}): DoctorInputs {
     version: '0.1.0',
     packageRoot: root,
     commands: [
-      { name: 'skill:st-buddy', source: 'skill', sourceInfo: { path: `${root}/skills/st-buddy/SKILL.md` } },
-      { name: 'skill:pharo-dev-spaces', source: 'skill', sourceInfo: { path: `${root}/skills/pharo-dev-spaces/SKILL.md` } },
-      { name: 'skill:other', source: 'skill', sourceInfo: { path: '/home/u/.pi/agent/skills/other/SKILL.md' } },
-      { name: 'skill:lookalike', source: 'skill', sourceInfo: { path: `${root}/skills-extra/x/SKILL.md` } },
+      {
+        name: 'skill:st-buddy',
+        source: 'skill',
+        sourceInfo: { path: `${root}/skills/st-buddy/SKILL.md` },
+      },
+      {
+        name: 'skill:pharo-dev-spaces',
+        source: 'skill',
+        sourceInfo: { path: `${root}/skills/pharo-dev-spaces/SKILL.md` },
+      },
+      {
+        name: 'skill:other',
+        source: 'skill',
+        sourceInfo: { path: '/home/u/.pi/agent/skills/other/SKILL.md' },
+      },
+      {
+        name: 'skill:lookalike',
+        source: 'skill',
+        sourceInfo: { path: `${root}/skills-extra/x/SKILL.md` },
+      },
       { name: 'pds', source: 'extension', sourceInfo: { path: `${root}/extensions/smalltalk.ts` } },
     ],
     mcpServerNames: ['smalltalk-validator', 'smalltalk-interop'],
@@ -48,7 +69,9 @@ describe('buildDoctorReport', () => {
   });
 
   it('dedupes MCP and tool names', () => {
-    const report = buildDoctorReport(inputs({ mcpServerNames: ['a', 'a'], toolNames: ['pds', 'pds'] }));
+    const report = buildDoctorReport(
+      inputs({ mcpServerNames: ['a', 'a'], toolNames: ['pds', 'pds'] }),
+    );
     assert.deepEqual(report.mcpServers, ['a']);
     assert.deepEqual(report.tools, ['pds']);
   });
