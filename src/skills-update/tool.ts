@@ -1,5 +1,4 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { truncateOutput } from '../output.js';
 import type { RunFn, RunResult } from '../run-command.js';
@@ -89,7 +88,11 @@ function failureText(packageRoot: string, error: unknown, restoreNote: string): 
 }
 
 function changeLines(changes: Change[]): string {
-  return changes.map((change) => `${change.repo} ${change.from} → ${change.to}`).join('\n');
+  return changes
+    .map((change) =>
+      change.from === change.to ? `reinstall ${change.repo} at ${change.from}` : `${change.repo} ${change.from} → ${change.to}`,
+    )
+    .join('\n');
 }
 
 function readPins(fs: SkillsUpdateFs, packageRoot: string): Pins | { problem: string } {
@@ -133,7 +136,8 @@ function restore(fs: SkillsUpdateFs, skillsDir: string, backup: string, moved: b
     if (moved && fs.exists(backup)) fs.rename(backup, skillsDir);
     return '';
   } catch (error) {
-    return error instanceof Error ? error.message : String(error);
+    const detail = error instanceof Error ? error.message : String(error);
+    return `Previous skills remain at ${backup}: ${detail}`;
   }
 }
 
@@ -199,15 +203,18 @@ export async function updateStSkills(deps: UpdateStSkillsDeps): Promise<ToolComm
 }
 
 async function replaceSkills(deps: UpdateStSkillsDeps, changes: Change[]): Promise<ToolCommandResult> {
-  const tmp = deps.fs.mkdtemp(join(tmpdir(), 'st-skills-'));
-  const staging = join(tmp, 'skills');
-  const backup = join(tmp, 'previous');
   const skillsDir = join(deps.packageRoot, 'skills');
   const lockPath = join(deps.packageRoot, 'skills.lock');
+  let tmp: string | undefined;
   let moved = false;
   let swapped = false;
+  let preserveTmp = false;
   let outcome: ToolCommandResult | undefined;
   try {
+    // Stage beside skills/ so rename stays on one filesystem. os.tmpdir() can be another mount.
+    tmp = deps.fs.mkdtemp(join(deps.packageRoot, '.st-skills-'));
+    const staging = join(tmp, 'skills');
+    const backup = join(tmp, 'previous');
     deps.fs.mkdir(staging);
     for (const change of changes) {
       const argv = installArgv(change.repo, change.to, staging);
@@ -226,34 +233,42 @@ async function replaceSkills(deps: UpdateStSkillsDeps, changes: Change[]): Promi
         pdsPin: pds?.to ?? '',
         read: deps.fs,
       });
-      if (deps.fs.exists(skillsDir)) {
-        deps.fs.rename(skillsDir, backup);
-        moved = true;
+      const missing = lock.sources.filter((source) => source.skills.length === 0).map((source) => source.repository);
+      if (missing.length > 0) {
+        outcome = result(`gh skill install produced no skills for ${missing.join(', ')}.\nSkills were not changed.`, { ok: false });
+      } else {
+        if (deps.fs.exists(skillsDir)) {
+          deps.fs.rename(skillsDir, backup);
+          moved = true;
+        }
+        deps.fs.rename(staging, skillsDir);
+        swapped = true;
+        deps.fs.writeText(lockPath, formatSkillsLock(lock));
+        outcome = result(
+          [`Updated ${lock.skills.length} skills.`, changeLines(changes), 'Restart the session or run /reload before the new skills take effect.'].join(
+            '\n',
+          ),
+          { ok: true, updated: true, skills: lock.skills.length },
+        );
       }
-      deps.fs.rename(staging, skillsDir);
-      swapped = true;
-      deps.fs.writeText(lockPath, formatSkillsLock(lock));
-      outcome = result(
-        [`Updated ${lock.skills.length} skills.`, changeLines(changes), 'Restart the session or run /reload before the new skills take effect.'].join(
-          '\n',
-        ),
-        { ok: true, updated: true, skills: lock.skills.length },
-      );
     }
   } catch (error) {
-    const restoreNote = restore(deps.fs, skillsDir, backup, moved, swapped);
+    const restoreNote = tmp ? restore(deps.fs, skillsDir, join(tmp, 'previous'), moved, swapped) : '';
+    preserveTmp = restoreNote.length > 0;
     outcome = result(failureText(deps.packageRoot, error, restoreNote), { ok: false });
   }
-  try {
-    deps.fs.remove(tmp);
-  } catch (error) {
-    if (outcome && (outcome.details as { ok?: boolean }).ok === true) {
-      const code = errnoCode(error);
-      const note = isPermission(error)
-        ? `Cannot remove the previous skills directory (${code}).`
-        : `Could not remove the temporary directory: ${error instanceof Error ? error.message : String(error)}`;
-      const text = outcome.content.find((part) => part.text)?.text ?? '';
-      outcome = result(`${text}\n${note}`, { ok: true, updated: true, cleanup: false });
+  if (tmp && !preserveTmp) {
+    try {
+      deps.fs.remove(tmp);
+    } catch (error) {
+      if (outcome && (outcome.details as { ok?: boolean }).ok === true) {
+        const code = errnoCode(error);
+        const note = isPermission(error)
+          ? `Cannot remove the previous skills directory (${code}).`
+          : `Could not remove the temporary directory: ${error instanceof Error ? error.message : String(error)}`;
+        const text = outcome.content.find((part) => part.text)?.text ?? '';
+        outcome = result(`${text}\n${note}`, { ok: true, updated: true, cleanup: false });
+      }
     }
   }
   return outcome ?? result(`Failed to replace skills in ${deps.packageRoot}.\nSkills were not changed.`, { ok: false });

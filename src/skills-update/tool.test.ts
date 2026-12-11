@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { describe, it } from 'node:test';
 import type { RunOptions } from '../run-command.js';
 import { buildSkillsLock, formatSkillsLock } from './lock.js';
@@ -47,6 +47,10 @@ function setup(
     lock?: string;
     eacces?: boolean;
     signal?: AbortSignal;
+    /** Exit 0 without writing a skill for these repositories. */
+    emptyInstall?: (repo: string) => boolean;
+    /** The swap onto `skills/` and the restore both throw EXDEV. */
+    renameExdev?: boolean;
   } = {},
 ) {
   const packageRoot = mkdtempSync(join(tmpdir(), 'st-skills-pkg-'));
@@ -73,12 +77,22 @@ function setup(
   const runs: { argv: string[]; options: RunOptions }[] = [];
   const confirms: { title: string; message: string }[] = [];
   const temps: string[] = [];
+  let renames = 0;
   const fs: SkillsUpdateFs = {
     ...nodeSkillsUpdateFs,
     mkdtemp(prefix) {
       const dir = nodeSkillsUpdateFs.mkdtemp(prefix);
       temps.push(dir);
       return dir;
+    },
+    rename(from, to) {
+      renames += 1;
+      if (options.renameExdev && renames >= 2) {
+        const error = new Error('EXDEV: cross-device link not permitted') as NodeJS.ErrnoException;
+        error.code = 'EXDEV';
+        throw error;
+      }
+      nodeSkillsUpdateFs.rename(from, to);
     },
     writeText(path, text) {
       if (options.eacces && path.endsWith('skills.lock')) {
@@ -111,6 +125,7 @@ function setup(
         const repo = argv[3] ?? '';
         const exit = options.installExit?.(repo) ?? 0;
         if (exit !== 0) return { exitCode: exit, stdout: '', stderr: `install ${repo} failed` };
+        if (options.emptyInstall?.(repo)) return { exitCode: 0, stdout: '', stderr: '' };
         const dir = argv[argv.indexOf('--dir') + 1];
         const pin = argv[argv.indexOf('--pin') + 1];
         if (!dir || !pin) return { exitCode: 1, stdout: '', stderr: 'missing --dir or --pin' };
@@ -268,6 +283,70 @@ describe('updateStSkills', () => {
     assert.ok(runs.every((run) => run.options.signal === signal));
     assert.ok(temps.every((dir) => !existsSync(dir)));
     assert.doesNotMatch(message, /sudo/);
+  });
+
+  it('leaves the old skills in place when an install writes no skills', async () => {
+    const { packageRoot, deps, temps, lockText } = setup({
+      confirm: 'none',
+      emptyInstall: () => true,
+    });
+    const result = await updateStSkills(deps);
+    const message = textOf(result);
+    assert.match(message, /not changed/);
+    assert.doesNotMatch(message, /Updated /);
+    assert.equal(readFileSync(join(packageRoot, 'skills', 'obsolete', 'SKILL.md'), 'utf8'), 'old obsolete');
+    assert.equal(readFileSync(join(packageRoot, 'skills.lock'), 'utf8'), lockText);
+    assert.ok(temps.every((dir) => !existsSync(dir)));
+  });
+
+  it('leaves the old skills in place when one source contributes no skills', async () => {
+    const { packageRoot, deps, lockText } = setup({
+      confirm: 'none',
+      emptyInstall: (repo) => repo === PDS_REPO,
+    });
+    const result = await updateStSkills(deps);
+    const message = textOf(result);
+    assert.match(message, new RegExp(PDS_REPO));
+    assert.match(message, /not changed/);
+    assert.equal(readFileSync(join(packageRoot, 'skills', 'obsolete', 'SKILL.md'), 'utf8'), 'old obsolete');
+    assert.equal(readFileSync(join(packageRoot, 'skills.lock'), 'utf8'), lockText);
+    assert.equal(existsSync(join(packageRoot, 'skills', 'kept')), false);
+  });
+
+  it('stages the replacement inside the package so the swap stays on one filesystem', async () => {
+    const { packageRoot, deps, temps } = setup({ confirm: 'none' });
+    await updateStSkills(deps);
+    assert.equal(temps.length, 1);
+    assert.equal(dirname(temps[0]!), packageRoot);
+    assert.match(basename(temps[0]!), /^\.st-skills-/);
+    assert.equal(existsSync(temps[0]!), false);
+  });
+
+  it('keeps the previous skills when restoring them fails', async () => {
+    const { deps, temps } = setup({ confirm: 'none', renameExdev: true });
+    const result = await updateStSkills(deps);
+    const message = textOf(result);
+    const previous = join(temps[0]!, 'previous');
+    assert.match(message, /EXDEV/);
+    assert.match(message, new RegExp(previous.replaceAll('/', '\\/')));
+    assert.doesNotMatch(message, /Updated /);
+    assert.doesNotMatch(message, /Skills were not changed/);
+    assert.equal(readFileSync(join(previous, 'obsolete', 'SKILL.md'), 'utf8'), 'old obsolete');
+  });
+
+  it('describes a forced reinstall of the current tags without a no-op arrow', async () => {
+    const { deps, confirms, runs } = setup({
+      tags: { [PLUGIN_REPO]: OLD_PLUGIN, [PDS_REPO]: OLD_PDS },
+      force: true,
+      confirm: false,
+    });
+    const result = await updateStSkills(deps);
+    assert.equal(confirms.length, 1);
+    assert.match(confirms[0]!.message, new RegExp(`reinstall ${PLUGIN_REPO} at ${OLD_PLUGIN}`));
+    assert.match(confirms[0]!.message, new RegExp(`reinstall ${PDS_REPO} at ${OLD_PDS}`));
+    assert.doesNotMatch(confirms[0]!.message, /→/);
+    assert.match(textOf(result), /not changed/);
+    assert.equal(installs(runs).length, 0);
   });
 
   it('restores the old skills and names the package path when the lock write is EACCES', async () => {
