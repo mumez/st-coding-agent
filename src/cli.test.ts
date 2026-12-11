@@ -40,9 +40,9 @@ function runPi(...args: string[]) {
   return runNode(join(piRoot, 'dist/bundle/cli.js'), ['-e', packageRoot, '--no-mcp', '--no-session', ...args]);
 }
 
-describe('st version flags', () => {
-  after(() => rmSync(home, { recursive: true, force: true }));
+after(() => rmSync(home, { recursive: true, force: true }));
 
+describe('st version flags', () => {
   const st = versionIn(packageRoot);
   const pi = versionIn(piRoot);
 
@@ -70,5 +70,26 @@ describe('st version flags', () => {
     const result = runPi('--help');
     assert.match(result.stdout, /^\s*--st-version\s+Print the st version/m, result.stderr);
     assert.equal(result.status, 0);
+  });
+});
+
+describe('st with Pi subcommands', () => {
+  for (const args of [['list', '--help'], ['update', '--help'], ['list']]) {
+    it(`st ${args.join(' ')} behaves like pi ${args.join(' ')}`, () => {
+      const pi = runNode(join(piRoot, 'dist/bundle/cli.js'), args);
+      const st = runSt(...args);
+      assert.notEqual(pi.stdout, '');
+      assert.equal(st.stdout, pi.stdout, st.stderr);
+      assert.equal(pi.status, 0);
+      assert.equal(st.status, 0);
+    });
+  }
+
+  it('st update refuses to update Pi and explains what to run instead', () => {
+    const result = runSt('update');
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, '');
+    assert.match(result.stderr, /npm install -g @mumez\/st@latest/);
+    assert.match(result.stderr, /st update --extensions/);
   });
 });

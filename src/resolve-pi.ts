@@ -1,4 +1,5 @@
 import { dirname, join } from 'node:path';
+import { PI_SUBCOMMANDS } from './welcome-argv.js';
 
 export const PI_PACKAGE_NAME = '@earendil-works/pi-coding-agent';
 
@@ -9,14 +10,16 @@ export type ResolvePiCliDeps = {
 };
 
 /**
- * Build argv for the Pi CLI, always loading this package with `-e`,
+ * Build argv for the Pi CLI, loading this package with `-e`,
  * plus the welcome header extension when one is given (interactive TUI only).
+ * Pi recognizes a subcommand only as the first argument, so those are passed unchanged.
  */
 export function buildPiArgv(
   packageRoot: string,
   userArgs: string[],
   welcomeExtension?: string,
 ): string[] {
+  if (userArgs[0] !== undefined && PI_SUBCOMMANDS.has(userArgs[0])) return [...userArgs];
   const piArgs = ['-e', packageRoot];
   if (welcomeExtension !== undefined) piArgs.push('-e', welcomeExtension);
   if (

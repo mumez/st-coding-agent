@@ -51,6 +51,12 @@ st --st-doctor      # print what st loaded as JSON, then exit
 
 `st` accepts every Pi flag and argument. For example, `st -p "explain this package"` runs one prompt in print mode.
 
+Pi's subcommands also work: `st install`, `remove` (`uninstall`), `update`, `list`, `config`, `auth`, and `mcp`.
+
+- They run as plain Pi commands on your Pi configuration (`~/.pi/agent`, or `.pi/` in the project with `-l`), so changes also apply to `pi`. Their help and messages say `pi`.
+- What st bundles is not part of that configuration, so `st list` and `st mcp list` do not show it. Use `st --st-doctor` instead.
+- `st update` does not update Pi itself, because that would install a separate global Pi instead of updating the one st uses. To update st and its Pi, run `npm install -g @mumez/st@latest`. `st update --extensions`, `--models`, and `st update <source>` work as in Pi.
+
 ### 2. As an extension in an existing Pi
 
 ```bash

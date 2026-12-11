@@ -4,6 +4,8 @@
 
 - `st --version` / `-v` prints the st version and the Pi version it runs on (`0.1.0 - based on pi 1.7.0`) instead of only the Pi version.
 - New `--st-version` flag prints only the st version. It also works as `pi -p --st-version` when st is installed with `pi install`.
+- Pi subcommands (`install`, `remove`, `uninstall`, `update`, `list`, `config`, `auth`, `mcp`) now work through `st`. Before, they were sent to the model as a prompt.
+- `st update` refuses to update Pi itself and points to `npm install -g @mumez/st@latest`. Updating packages (`--extensions`, `--extension <source>`, `<source>`) and model catalogs (`--models`) works as in Pi.
 
 ## v0.1.0
 
