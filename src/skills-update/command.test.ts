@@ -19,10 +19,16 @@ describe('updateStSkillsRequest', () => {
 
   it('rejects unknown arguments', () => {
     assert.match(problemOf(updateStSkillsRequest('--pin v1')), /Unknown argument: --pin/);
-    assert.match(problemOf(updateStSkillsRequest('--force --pin v1')), /Unknown argument/);
-    assert.match(problemOf(updateStSkillsRequest('--force --force')), /Unknown argument/);
+    assert.match(problemOf(updateStSkillsRequest('--force --pin v1')), /Unknown argument: --pin/);
     assert.match(problemOf(updateStSkillsRequest('-f')), /Unknown argument: -f/);
     assert.ok(problemOf(updateStSkillsRequest('--force extra')).includes(UPDATE_ST_SKILLS_USAGE));
+  });
+
+  it('names a repeated --force as unexpected arguments', () => {
+    const problem = problemOf(updateStSkillsRequest('--force --force'));
+    assert.match(problem, /Unexpected arguments: --force --force/);
+    assert.doesNotMatch(problem, /Unknown argument/);
+    assert.ok(problem.includes(UPDATE_ST_SKILLS_USAGE));
   });
 
   it('reports an unterminated quote', () => {
