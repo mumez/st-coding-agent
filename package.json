@@ -1,6 +1,6 @@
 {
   "name": "@mumez/st",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Battery-included Smalltalk coding agent built on Pi",
   "license": "MIT",
   "type": "module",
@@ -57,7 +57,7 @@
     "typebox": "*"
   },
   "devDependencies": {
-    "@earendil-works/pi-coding-agent": "^1.7.0",
+    "@earendil-works/pi-coding-agent": "^1.9.0",
     "@types/node": "^22.0.0",
     "typescript": "^5.8.0"
   },
