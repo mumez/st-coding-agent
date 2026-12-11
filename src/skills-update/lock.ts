@@ -23,8 +23,8 @@ export type SkillsLock = {
 };
 
 const GENERATED_BY = 'scripts/sync-skills.sh';
-const PLUGIN_REPO = 'mumez/smalltalk-dev-plugin';
-const PDS_REPO = 'mumez/pharo-dev-spaces';
+export const PLUGIN_REPO = 'mumez/smalltalk-dev-plugin';
+export const PDS_REPO = 'mumez/pharo-dev-spaces';
 const FRONTMATTER = /^---\n([\s\S]*?)\n---\n/;
 const META_KEYS = new Set([
   'name',
@@ -79,8 +79,8 @@ export function buildSkillsLock(input: {
   return {
     generatedBy: GENERATED_BY,
     sources: [
-      { repository: PLUGIN_REPO, pin: input.pluginPin, skills: namesFor(skills, 'smalltalk-dev-plugin') },
-      { repository: PDS_REPO, pin: input.pdsPin, skills: namesFor(skills, 'pharo-dev-spaces') },
+      { repository: PLUGIN_REPO, pin: input.pluginPin, skills: namesFor(skills, PLUGIN_REPO) },
+      { repository: PDS_REPO, pin: input.pdsPin, skills: namesFor(skills, PDS_REPO) },
     ],
     skills,
   };

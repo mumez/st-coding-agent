@@ -4,10 +4,9 @@ import { join } from 'node:path';
 import { truncateOutput } from '../output.js';
 import type { RunFn, RunResult } from '../run-command.js';
 import type { ToolCommandResult } from '../tool-command.js';
-import { buildSkillsLock, formatSkillsLock, type SkillsLock, type SkillsLockReader } from './lock.js';
+import { buildSkillsLock, formatSkillsLock, PDS_REPO, PLUGIN_REPO, type SkillsLock, type SkillsLockReader } from './lock.js';
 
-export const PLUGIN_REPO = 'mumez/smalltalk-dev-plugin';
-export const PDS_REPO = 'mumez/pharo-dev-spaces';
+export { PDS_REPO, PLUGIN_REPO };
 export const PDS_SKILL = 'pharo-dev-spaces';
 export const GH_INSTALL_URL = 'https://cli.github.com';
 export const SKILLS_PROBE_TIMEOUT_MS = 30_000;
