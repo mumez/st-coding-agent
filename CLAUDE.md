@@ -7,6 +7,7 @@
 ```bash
 npm install
 npm run typecheck     # tsc --noEmit
+npm run lint          # biome check (lint + format + import order); lint:fix / format to apply
 npm test              # build to dist/, then node --test "dist/**/*.test.js"
 npm run smoke         # build, then isolated `st --st-doctor` check (scripts/drive-doctor.mjs)
 npm run sync-skills   # re-copy pinned skills with `gh skill` (scripts/sync-skills.sh)
@@ -72,4 +73,4 @@ A single package serves three entry points. Changes must keep all three working:
 
 ## Verification
 
-Before claiming work is done, run `npm run typecheck`, `npm test`, and `npm run smoke`. CI (`.github/workflows/ci.yml`) also runs the smoke against a packed tarball, so check the `files` list in `package.json` whenever you add runtime files.
+Before claiming work is done, run `npm run lint`, `npm run typecheck`, `npm test`, and `npm run smoke`. CI (`.github/workflows/ci.yml`) also runs the smoke against a packed tarball, so check the `files` list in `package.json` whenever you add runtime files.
