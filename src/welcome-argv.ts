@@ -1,4 +1,5 @@
-const PI_SUBCOMMANDS: ReadonlySet<string> = new Set([
+/** Pi subcommands, recognized only as the first argument. */
+export const PI_SUBCOMMANDS: ReadonlySet<string> = new Set([
   'install',
   'remove',
   'uninstall',
@@ -17,13 +18,14 @@ const NON_INTERACTIVE_FLAGS: ReadonlySet<string> = new Set([
   '--help',
   '-h',
   '--version',
+  '--st-version',
   '-v',
   '--export',
   '--list-models',
 ]);
 
 /** Pi options that take a value, so the next token is not a subcommand. */
-const OPTIONS_WITH_VALUE: ReadonlySet<string> = new Set([
+export const OPTIONS_WITH_VALUE: ReadonlySet<string> = new Set([
   '--provider',
   '--model',
   '--api-key',
@@ -38,6 +40,7 @@ const OPTIONS_WITH_VALUE: ReadonlySet<string> = new Set([
   '--name',
   '-n',
   '--models',
+  '--export',
   '--tools',
   '-t',
   '--exclude-tools',

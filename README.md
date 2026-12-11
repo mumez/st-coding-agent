@@ -9,7 +9,7 @@ You get the following without adding MCP servers or plugins yourself:
 - **Tools and commands**: `pds` for [pharo-dev-spaces](https://github.com/mumez/pharo-dev-spaces) slots and `smalltalkci` for [smalltalkCI](https://github.com/hpi-swa/smalltalkCI) runs. The model can call both as tools, and you can run them yourself as `/pds` and `/smalltalkci`.
 - **Workspace awareness**: st detects `pds.json` and `.smalltalk.ston`, and shows the bound pds slot in the footer as `[slotN]`.
 
-Product spec: [SPEC.md](./SPEC.md).
+Release notes: [CHANGES.md](./CHANGES.md).
 
 ## Requirements
 
@@ -50,6 +50,12 @@ st --st-doctor      # print what st loaded as JSON, then exit
 ```
 
 `st` accepts every Pi flag and argument. For example, `st -p "explain this package"` runs one prompt in print mode.
+
+Pi's subcommands also work: `st install`, `remove` (`uninstall`), `update`, `list`, `config`, `auth`, and `mcp`.
+
+- They run as plain Pi commands on your Pi configuration (`~/.pi/agent`, or `.pi/` in the project with `-l`), so changes also apply to `pi`. Their help and messages say `pi`.
+- What st bundles is not part of that configuration, so `st list` and `st mcp list` do not show it. Use `st --st-doctor` instead.
+- `st update` does not update Pi itself, because that would install a separate global Pi instead of updating the one st uses. To update st and its Pi, run `npm install -g @mumez/st@latest`. `st update --extensions`, `--models`, and `st update <source>` work as in Pi.
 
 ### 2. As an extension in an existing Pi
 
@@ -93,8 +99,12 @@ pi-acp does not pass `--model`, so the model comes from your Pi settings (`~/.pi
 ## Check the installation
 
 ```bash
+st --version      # st and Pi versions, e.g. "0.1.0 - based on pi 1.7.0" (also -v)
+st --st-version   # st version only, e.g. "0.1.0"
 st --st-doctor
 ```
+
+If you installed st with `pi install`, use `pi -p --st-version`. `pi --version` still prints only the Pi version.
 
 `st --st-doctor` prints one JSON object and exits:
 

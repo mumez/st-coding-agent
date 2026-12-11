@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { buildPiArgv, resolvePiCliPath } from './resolve-pi.js';
+import { PI_SUBCOMMANDS } from './welcome-argv.js';
 
 describe('buildPiArgv', () => {
   it('loads the package with -e and forwards user args', () => {
@@ -38,6 +39,18 @@ describe('buildPiArgv', () => {
       '-p',
       '--st-doctor',
     ]);
+  });
+
+  for (const subcommand of PI_SUBCOMMANDS) {
+    it(`passes the ${subcommand} subcommand to Pi unchanged`, () => {
+      const argv = [subcommand, 'npm:foo', '--st-doctor'];
+      assert.deepEqual(buildPiArgv('/pkg', argv, '/pkg/extensions/welcome.ts'), argv);
+    });
+  }
+
+  it('still loads the package when a subcommand name is not the first argument', () => {
+    assert.deepEqual(buildPiArgv('/pkg', ['--model', 'x', 'list']), ['-e', '/pkg', '--model', 'x', 'list']);
+    assert.deepEqual(buildPiArgv('/pkg', ['--', 'list']), ['-e', '/pkg', '--', 'list']);
   });
 });
 
