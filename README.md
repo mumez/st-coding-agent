@@ -91,7 +91,7 @@ pi-acp does not pass `--model`, so the model comes from your Pi settings (`~/.pi
 
 #### Slash commands over ACP
 
-- The client's command list shows only pi-acp built-ins, file-based prompts, and `skill:*` commands. pi-acp does not list extension commands, so `/pds`, `/smalltalkci`, `/install-pds`, and `/install-smalltalkci` do not appear there.
+- The client's command list shows only pi-acp built-ins, file-based prompts, and `skill:*` commands. pi-acp does not list extension commands, so `/pds`, `/smalltalkci`, `/install-pds`, `/install-smalltalkci`, and `/update-st-skills` do not appear there.
 - You can still type them. Over ACP (Pi RPC mode), st adds the command result to the session and starts a model turn that reads the result and replies; without that turn the ACP prompt would never finish. Each such command therefore costs one model call. In the terminal `st`, they run without the model.
 - Natural-language requests ("which pds slots are running?", "run smalltalkCI") use the `pds` / `smalltalkci` tools and behave the same in both.
 - The progress line, the `[slotN]` footer, and the welcome header appear only in the terminal.
@@ -186,7 +186,7 @@ The `skills/` directory holds copies of upstream skills, each pinned to a releas
 - `mumez/smalltalk-dev-plugin@v2.4.1`
 - `mumez/pharo-dev-spaces@v1.3.1` (`pharo-dev-spaces` skill)
 
-st does not update skills at runtime. To use a newer upstream skill before the next st release, install it into your own Pi skill directory.
+`/update-st-skills [--force]` replaces those copies with the latest GitHub release tags. It installs every skill from `mumez/smalltalk-dev-plugin` and only the `pharo-dev-spaces` skill from `mumez/pharo-dev-spaces`, then rewrites `skills.lock`. In the TUI it shows the current tag and the new tag and asks before replacing anything. Without a UI (RPC or ACP) it proceeds. `--force` re-fetches even when both pins already match the latest tags. GitHub CLI is required, including `gh skill`; if `gh` is missing, the command tells you to install it from https://cli.github.com and changes nothing. A development checkout — a package directory that contains `.git` — is refused; update that tree with `npm run sync-skills`. This is a slash command only, not a model tool. After a successful update, restart the session or run `/reload` before the new skills take effect. Reinstalling st puts the package's original `skills/` back, so a runtime update does not survive a reinstall.
 
 ## Development
 
