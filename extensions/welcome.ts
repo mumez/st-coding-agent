@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { VERSION, type ExtensionAPI } from '@earendil-works/pi-coding-agent';
+import { type ExtensionAPI, VERSION } from '@earendil-works/pi-coding-agent';
 import { truncateToWidth } from '@earendil-works/pi-tui';
 import { readPackageVersion } from '../src/version.js';
 import { parseBanner, ST_URL, welcomeLines } from '../src/welcome.js';
@@ -14,7 +14,10 @@ import { parseBanner, ST_URL, welcomeLines } from '../src/welcome.js';
 const packageRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 
 function readBanner(): string[] {
-  for (const path of [join(homedir(), '.st', 'banner.txt'), join(packageRoot, 'assets/banner.txt')]) {
+  for (const path of [
+    join(homedir(), '.st', 'banner.txt'),
+    join(packageRoot, 'assets/banner.txt'),
+  ]) {
     if (!existsSync(path)) continue;
     const banner = parseBanner(readFileSync(path, 'utf8'));
     if (banner) return banner;

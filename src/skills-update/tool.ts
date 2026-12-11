@@ -1,9 +1,25 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import { truncateOutput } from '../output.js';
 import type { RunFn, RunResult } from '../run-command.js';
 import type { ToolCommandResult } from '../tool-command.js';
-import { buildSkillsLock, formatSkillsLock, PDS_REPO, PLUGIN_REPO, type SkillsLock, type SkillsLockReader } from './lock.js';
+import {
+  buildSkillsLock,
+  formatSkillsLock,
+  PDS_REPO,
+  PLUGIN_REPO,
+  type SkillsLock,
+  type SkillsLockReader,
+} from './lock.js';
 
 export { PDS_REPO, PLUGIN_REPO };
 export const PDS_SKILL = 'pharo-dev-spaces';
@@ -59,7 +75,8 @@ function result(text: string, details: Record<string, unknown> = {}): ToolComman
 }
 
 function errnoCode(error: unknown): string | undefined {
-  if (error && typeof error === 'object' && 'code' in error && typeof error.code === 'string') return error.code;
+  if (error && typeof error === 'object' && 'code' in error && typeof error.code === 'string')
+    return error.code;
   return undefined;
 }
 
@@ -74,7 +91,11 @@ function isMissingGh(ran: RunResult): boolean {
 
 function commandFailure(argv: string[], ran: RunResult): string {
   const detail = truncateOutput(ran.stderr).trim();
-  return [`gh failed (${ran.exitCode ?? 'null'}): ${JSON.stringify(argv)}`, detail, 'Skills were not changed.']
+  return [
+    `gh failed (${ran.exitCode ?? 'null'}): ${JSON.stringify(argv)}`,
+    detail,
+    'Skills were not changed.',
+  ]
     .filter((line) => line.length > 0)
     .join('\n');
 }
@@ -90,7 +111,9 @@ function failureText(packageRoot: string, error: unknown, restoreNote: string): 
 function changeLines(changes: Change[]): string {
   return changes
     .map((change) =>
-      change.from === change.to ? `reinstall ${change.repo} at ${change.from}` : `${change.repo} ${change.from} → ${change.to}`,
+      change.from === change.to
+        ? `reinstall ${change.repo} at ${change.from}`
+        : `${change.repo} ${change.from} → ${change.to}`,
     )
     .join('\n');
 }
@@ -126,11 +149,18 @@ function readTag(stdout: string): string | null {
 }
 
 function installArgv(repo: string, pin: string, dir: string): string[] {
-  if (repo === PLUGIN_REPO) return ['gh', 'skill', 'install', repo, '--all', '--pin', pin, '--dir', dir];
+  if (repo === PLUGIN_REPO)
+    return ['gh', 'skill', 'install', repo, '--all', '--pin', pin, '--dir', dir];
   return ['gh', 'skill', 'install', repo, PDS_SKILL, '--pin', pin, '--dir', dir];
 }
 
-function restore(fs: SkillsUpdateFs, skillsDir: string, backup: string, moved: boolean, swapped: boolean): string {
+function restore(
+  fs: SkillsUpdateFs,
+  skillsDir: string,
+  backup: string,
+  moved: boolean,
+  swapped: boolean,
+): string {
   try {
     if (swapped && fs.exists(skillsDir)) fs.remove(skillsDir);
     if (moved && fs.exists(backup)) fs.rename(backup, skillsDir);
@@ -147,7 +177,10 @@ function restore(fs: SkillsUpdateFs, skillsDir: string, backup: string, moved: b
  */
 export async function updateStSkills(deps: UpdateStSkillsDeps): Promise<ToolCommandResult> {
   const helpArgv = ['gh', 'skill', 'install', '--help'];
-  const help = await deps.run(helpArgv, { timeoutMs: SKILLS_PROBE_TIMEOUT_MS, signal: deps.signal });
+  const help = await deps.run(helpArgv, {
+    timeoutMs: SKILLS_PROBE_TIMEOUT_MS,
+    signal: deps.signal,
+  });
   if (isMissingGh(help)) {
     return result(
       `GitHub CLI (gh) is not installed. Install it from ${GH_INSTALL_URL} and try again.`,
@@ -188,7 +221,11 @@ export async function updateStSkills(deps: UpdateStSkillsDeps): Promise<ToolComm
   const failed = latest.find((entry) => entry.failure);
   if (failed?.failure) return result(failed.failure, { ok: false });
 
-  const changes: Change[] = latest.map((entry) => ({ repo: entry.repo, from: entry.from, to: entry.to! }));
+  const changes: Change[] = latest.map((entry) => ({
+    repo: entry.repo,
+    from: entry.from,
+    to: entry.to!,
+  }));
   if (!deps.force && changes.every((change) => change.from === change.to)) {
     const described = changes.map((change) => `${change.repo}@${change.from}`).join(', ');
     return result(`Skills are already up to date: ${described}.`, { ok: true, updated: false });
@@ -196,13 +233,17 @@ export async function updateStSkills(deps: UpdateStSkillsDeps): Promise<ToolComm
 
   if (deps.confirm) {
     const approved = await deps.confirm('Update st skills', changeLines(changes));
-    if (!approved) return result('Update cancelled. Skills were not changed.', { ok: false, updated: false });
+    if (!approved)
+      return result('Update cancelled. Skills were not changed.', { ok: false, updated: false });
   }
 
   return replaceSkills(deps, changes);
 }
 
-async function replaceSkills(deps: UpdateStSkillsDeps, changes: Change[]): Promise<ToolCommandResult> {
+async function replaceSkills(
+  deps: UpdateStSkillsDeps,
+  changes: Change[],
+): Promise<ToolCommandResult> {
   const skillsDir = join(deps.packageRoot, 'skills');
   const lockPath = join(deps.packageRoot, 'skills.lock');
   let tmp: string | undefined;
@@ -218,7 +259,10 @@ async function replaceSkills(deps: UpdateStSkillsDeps, changes: Change[]): Promi
     deps.fs.mkdir(staging);
     for (const change of changes) {
       const argv = installArgv(change.repo, change.to, staging);
-      const ran = await deps.run(argv, { timeoutMs: SKILLS_INSTALL_TIMEOUT_MS, signal: deps.signal });
+      const ran = await deps.run(argv, {
+        timeoutMs: SKILLS_INSTALL_TIMEOUT_MS,
+        signal: deps.signal,
+      });
       if (ran.exitCode !== 0) {
         outcome = result(commandFailure(argv, ran), { ok: false });
         break;
@@ -233,9 +277,14 @@ async function replaceSkills(deps: UpdateStSkillsDeps, changes: Change[]): Promi
         pdsPin: pds?.to ?? '',
         read: deps.fs,
       });
-      const missing = lock.sources.filter((source) => source.skills.length === 0).map((source) => source.repository);
+      const missing = lock.sources
+        .filter((source) => source.skills.length === 0)
+        .map((source) => source.repository);
       if (missing.length > 0) {
-        outcome = result(`gh skill install produced no skills for ${missing.join(', ')}.\nSkills were not changed.`, { ok: false });
+        outcome = result(
+          `gh skill install produced no skills for ${missing.join(', ')}.\nSkills were not changed.`,
+          { ok: false },
+        );
       } else {
         if (deps.fs.exists(skillsDir)) {
           deps.fs.rename(skillsDir, backup);
@@ -245,15 +294,19 @@ async function replaceSkills(deps: UpdateStSkillsDeps, changes: Change[]): Promi
         swapped = true;
         deps.fs.writeText(lockPath, formatSkillsLock(lock));
         outcome = result(
-          [`Updated ${lock.skills.length} skills.`, changeLines(changes), 'Restart the session or run /reload before the new skills take effect.'].join(
-            '\n',
-          ),
+          [
+            `Updated ${lock.skills.length} skills.`,
+            changeLines(changes),
+            'Restart the session or run /reload before the new skills take effect.',
+          ].join('\n'),
           { ok: true, updated: true, skills: lock.skills.length },
         );
       }
     }
   } catch (error) {
-    const restoreNote = tmp ? restore(deps.fs, skillsDir, join(tmp, 'previous'), moved, swapped) : '';
+    const restoreNote = tmp
+      ? restore(deps.fs, skillsDir, join(tmp, 'previous'), moved, swapped)
+      : '';
     preserveTmp = restoreNote.length > 0;
     outcome = result(failureText(deps.packageRoot, error, restoreNote), { ok: false });
   }
@@ -271,5 +324,10 @@ async function replaceSkills(deps: UpdateStSkillsDeps, changes: Change[]): Promi
       }
     }
   }
-  return outcome ?? result(`Failed to replace skills in ${deps.packageRoot}.\nSkills were not changed.`, { ok: false });
+  return (
+    outcome ??
+    result(`Failed to replace skills in ${deps.packageRoot}.\nSkills were not changed.`, {
+      ok: false,
+    })
+  );
 }

@@ -6,14 +6,24 @@
 //   Default cli is this repo's dist/cli.js (run `npm run build` first). Pass --cli to
 //   check an installed package, e.g. <prefix>/lib/node_modules/@mumez/st/dist/cli.js.
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  realpathSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const repoRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 const cliIndex = process.argv.indexOf('--cli');
-const cli = cliIndex > 0 ? resolve(process.argv[cliIndex + 1] ?? '') : join(repoRoot, 'dist/cli.js');
+const cli =
+  cliIndex > 0 ? resolve(process.argv[cliIndex + 1] ?? '') : join(repoRoot, 'dist/cli.js');
 const keep = process.argv.includes('--keep');
 const TIMEOUT_MS = 60_000;
 const IMAGE = 'Pharo64-smoke';
@@ -60,19 +70,29 @@ const workspace = join(sandbox, 'workspace');
 const nested = join(workspace, 'src', 'pkg');
 const smalltalkCiHome = join(home, '.st', 'smalltalkCI');
 
-if (agentDir.startsWith(realPiDir + sep)) fail(`agent dir ${agentDir} is inside the real ${realPiDir}`);
+if (agentDir.startsWith(realPiDir + sep))
+  fail(`agent dir ${agentDir} is inside the real ${realPiDir}`);
 
 mkdirSync(sessionDir, { recursive: true });
 mkdirSync(join(smalltalkCiHome, 'bin'), { recursive: true });
 writeFileSync(join(smalltalkCiHome, 'bin', 'smalltalkci'), '#!/bin/sh\n');
-writeFileSync(join(home, '.st', 'settings.json'), `${JSON.stringify({ smalltalkCiImage: IMAGE })}\n`);
+writeFileSync(
+  join(home, '.st', 'settings.json'),
+  `${JSON.stringify({ smalltalkCiImage: IMAGE })}\n`,
+);
 mkdirSync(join(workspace, '.git'), { recursive: true });
 mkdirSync(nested, { recursive: true });
 writeFileSync(join(workspace, '.smalltalk.ston'), 'SmalltalkCISpec {}\n');
 writeFileSync(join(workspace, 'pds.json'), '{}\n');
 
 const env = { ...process.env };
-for (const name of ['PDS_HOME', 'SMALLTALK_CI_HOME', 'ST_SMALLTALK_CI_IMAGE', 'PI_CODING_AGENT_DIR', 'PI_CODING_AGENT_SESSION_DIR']) {
+for (const name of [
+  'PDS_HOME',
+  'SMALLTALK_CI_HOME',
+  'ST_SMALLTALK_CI_IMAGE',
+  'PI_CODING_AGENT_DIR',
+  'PI_CODING_AGENT_SESSION_DIR',
+]) {
   delete env[name];
 }
 Object.assign(env, {
@@ -86,7 +106,10 @@ Object.assign(env, {
 
 const expected = {
   skills: readdirSync(join(repoRoot, 'skills'), { withFileTypes: true })
-    .filter((entry) => entry.isDirectory() && existsSync(join(repoRoot, 'skills', entry.name, 'SKILL.md')))
+    .filter(
+      (entry) =>
+        entry.isDirectory() && existsSync(join(repoRoot, 'skills', entry.name, 'SKILL.md')),
+    )
     .map((entry) => entry.name)
     .sort(),
   mcpServers: ['smalltalk-interop', 'smalltalk-validator'],
@@ -95,7 +118,11 @@ const expected = {
     pds: { home: null },
     smalltalkCI: { home: smalltalkCiHome, source: 'default' },
   },
-  markers: { searchRoot: workspace, stonPaths: [join(workspace, '.smalltalk.ston')], pdsJson: join(workspace, 'pds.json') },
+  markers: {
+    searchRoot: workspace,
+    stonPaths: [join(workspace, '.smalltalk.ston')],
+    pdsJson: join(workspace, 'pds.json'),
+  },
   smalltalkCiImage: IMAGE,
 };
 
@@ -106,13 +133,15 @@ function check(report) {
       errors.push(`${label}: got ${JSON.stringify(actual)}, want ${JSON.stringify(want)}`);
     }
   };
-  if (typeof report.version !== 'string' || report.version.length === 0) errors.push('version is missing');
+  if (typeof report.version !== 'string' || report.version.length === 0)
+    errors.push('version is missing');
   eq('skills', report.skills, expected.skills);
   if (!report.skills?.includes('st-buddy')) errors.push('skills lack st-buddy');
   eq('mcpServers', report.mcpServers, expected.mcpServers);
   eq('tools', report.tools, expected.tools);
   eq('homes.pds.home', report.homes?.pds?.home, null);
-  if (!String(report.homes?.pds?.problem ?? '').includes('/install-pds')) errors.push('homes.pds.problem does not suggest /install-pds');
+  if (!String(report.homes?.pds?.problem ?? '').includes('/install-pds'))
+    errors.push('homes.pds.problem does not suggest /install-pds');
   eq('homes.smalltalkCI', report.homes?.smalltalkCI, expected.homes.smalltalkCI);
   eq('markers', report.markers, expected.markers);
   eq('smalltalkCiImage', report.smalltalkCiImage, expected.smalltalkCiImage);
@@ -167,7 +196,8 @@ function finish(reason) {
     errors.push(`stdout is not one JSON object: ${JSON.stringify(stdout.slice(0, 500))}`);
   }
   if (report) errors.push(...check(report));
-  if (!sameSnapshot(before, snapshot(realPiDir))) errors.push(`the real ${realPiDir} changed during the run`);
+  if (!sameSnapshot(before, snapshot(realPiDir)))
+    errors.push(`the real ${realPiDir} changed during the run`);
 
   if (!keep) rmSync(sandbox, { recursive: true, force: true });
   if (errors.length > 0) {

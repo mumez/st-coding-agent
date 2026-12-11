@@ -8,9 +8,9 @@ import { PI_SELF_UPDATE_REFUSAL, updatesPiItself } from './pi-update.js';
 import {
   buildPiArgv,
   PI_PACKAGE_NAME,
+  type ResolvePiCliDeps,
   resolvePiCliPath,
   resolvePiPackageJson,
-  type ResolvePiCliDeps,
 } from './resolve-pi.js';
 import { formatVersion, readPackageVersion, requestedVersion } from './version.js';
 import { shouldLoadWelcome } from './welcome-argv.js';
@@ -34,7 +34,9 @@ if (version !== null) {
   const stVersion = readPackageVersion(join(packageRoot, 'package.json'));
   // --st-version must work even when Pi cannot be resolved.
   console.log(
-    version === 'st' ? stVersion : formatVersion(stVersion, readPackageVersion(resolvePiPackageJson(piDeps))),
+    version === 'st'
+      ? stVersion
+      : formatVersion(stVersion, readPackageVersion(resolvePiPackageJson(piDeps))),
   );
   process.exit(0);
 }

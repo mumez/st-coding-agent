@@ -9,16 +9,29 @@ function problemOf(value: object): string {
 }
 
 test('pdsCommandRequest passes tokens through as args', () => {
-  assert.deepEqual(pdsCommandRequest('list-slots'), { args: ['list-slots'], connectSlot: undefined });
+  assert.deepEqual(pdsCommandRequest('list-slots'), {
+    args: ['list-slots'],
+    connectSlot: undefined,
+  });
 });
 
 test('pdsCommandRequest takes --connect-slot out of args', () => {
-  assert.deepEqual(pdsCommandRequest('slot 2 up --connect-slot 2'), { args: ['slot', '2', 'up'], connectSlot: 2 });
-  assert.deepEqual(pdsCommandRequest('--connect-slot 3 slot 3 up'), { args: ['slot', '3', 'up'], connectSlot: 3 });
+  assert.deepEqual(pdsCommandRequest('slot 2 up --connect-slot 2'), {
+    args: ['slot', '2', 'up'],
+    connectSlot: 2,
+  });
+  assert.deepEqual(pdsCommandRequest('--connect-slot 3 slot 3 up'), {
+    args: ['slot', '3', 'up'],
+    connectSlot: 3,
+  });
 });
 
 test('pdsCommandRequest rejects a bad --connect-slot', () => {
-  for (const text of ['slot 1 up --connect-slot', 'slot 1 up --connect-slot one', 'slot 1 up --connect-slot 1 --connect-slot 2']) {
+  for (const text of [
+    'slot 1 up --connect-slot',
+    'slot 1 up --connect-slot one',
+    'slot 1 up --connect-slot 1 --connect-slot 2',
+  ]) {
     assert.match(problemOf(pdsCommandRequest(text)), /--connect-slot/);
   }
 });

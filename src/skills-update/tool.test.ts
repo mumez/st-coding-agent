@@ -1,19 +1,19 @@
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { describe, it } from 'node:test';
 import type { RunOptions } from '../run-command.js';
 import { buildSkillsLock, formatSkillsLock } from './lock.js';
 import {
+  nodeSkillsUpdateFs,
   PDS_REPO,
   PLUGIN_REPO,
   SKILLS_INSTALL_TIMEOUT_MS,
   SKILLS_PROBE_TIMEOUT_MS,
   SKILLS_RELEASE_TIMEOUT_MS,
-  nodeSkillsUpdateFs,
-  updateStSkills,
   type SkillsUpdateFs,
+  updateStSkills,
 } from './tool.js';
 
 const OLD_PLUGIN = 'v2.4.1';
@@ -112,10 +112,15 @@ function setup(
       runs.push({ argv, options: runOptions });
       if (options.missingGh) return { exitCode: null, stdout: '', stderr: 'spawn gh ENOENT' };
       if (argv[1] === 'skill' && argv[2] === 'install' && argv[3] === '--help') {
-        return { exitCode: options.helpExit ?? 0, stdout: '', stderr: options.helpExit ? 'unknown command' : '' };
+        return {
+          exitCode: options.helpExit ?? 0,
+          stdout: '',
+          stderr: options.helpExit ? 'unknown command' : '',
+        };
       }
       if (argv[1] === 'release') {
-        if (options.releaseExit) return { exitCode: options.releaseExit, stdout: '', stderr: 'no release' };
+        if (options.releaseExit)
+          return { exitCode: options.releaseExit, stdout: '', stderr: 'no release' };
         const repo = argv[argv.indexOf('--repo') + 1] ?? '';
         const tag = tags[repo];
         if (!tag) return { exitCode: 1, stdout: '', stderr: `no tag for ${repo}` };
@@ -153,7 +158,9 @@ function textOf(result: { content: { text?: string }[] }): string {
 }
 
 function installs(runs: { argv: string[] }[]): string[][] {
-  return runs.filter((run) => run.argv[1] === 'skill' && run.argv[3] !== '--help').map((run) => run.argv);
+  return runs
+    .filter((run) => run.argv[1] === 'skill' && run.argv[3] !== '--help')
+    .map((run) => run.argv);
 }
 
 describe('updateStSkills', () => {
@@ -162,7 +169,10 @@ describe('updateStSkills', () => {
     const result = await updateStSkills(deps);
     assert.match(textOf(result), /not installed/);
     assert.match(textOf(result), /https:\/\/cli\.github\.com/);
-    assert.equal(readFileSync(join(packageRoot, 'skills', 'obsolete', 'SKILL.md'), 'utf8'), 'old obsolete');
+    assert.equal(
+      readFileSync(join(packageRoot, 'skills', 'obsolete', 'SKILL.md'), 'utf8'),
+      'old obsolete',
+    );
     assert.equal(runs.length, 1);
     assert.equal(temps.length, 0);
   });
@@ -172,8 +182,14 @@ describe('updateStSkills', () => {
     const result = await updateStSkills(deps);
     assert.match(textOf(result), /gh skill/);
     assert.match(textOf(result), /https:\/\/cli\.github\.com/);
-    assert.equal(runs.some((run) => run.argv[1] === 'release'), false);
-    assert.equal(readFileSync(join(packageRoot, 'skills', 'obsolete', 'SKILL.md'), 'utf8'), 'old obsolete');
+    assert.equal(
+      runs.some((run) => run.argv[1] === 'release'),
+      false,
+    );
+    assert.equal(
+      readFileSync(join(packageRoot, 'skills', 'obsolete', 'SKILL.md'), 'utf8'),
+      'old obsolete',
+    );
   });
 
   it('refuses a development checkout and points at npm run sync-skills', async () => {
@@ -181,8 +197,14 @@ describe('updateStSkills', () => {
     const result = await updateStSkills(deps);
     assert.match(textOf(result), /npm run sync-skills/);
     assert.match(textOf(result), new RegExp(packageRoot.replaceAll('/', '\\/')));
-    assert.equal(runs.some((run) => run.argv[1] === 'release'), false);
-    assert.equal(readFileSync(join(packageRoot, 'skills', 'obsolete', 'SKILL.md'), 'utf8'), 'old obsolete');
+    assert.equal(
+      runs.some((run) => run.argv[1] === 'release'),
+      false,
+    );
+    assert.equal(
+      readFileSync(join(packageRoot, 'skills', 'obsolete', 'SKILL.md'), 'utf8'),
+      'old obsolete',
+    );
   });
 
   it('reports already up to date without confirming or installing', async () => {
@@ -227,7 +249,10 @@ describe('updateStSkills', () => {
     });
     const result = await updateStSkills(deps);
     assert.match(textOf(result), /not changed/);
-    assert.equal(readFileSync(join(packageRoot, 'skills', 'obsolete', 'SKILL.md'), 'utf8'), 'old obsolete');
+    assert.equal(
+      readFileSync(join(packageRoot, 'skills', 'obsolete', 'SKILL.md'), 'utf8'),
+      'old obsolete',
+    );
     assert.equal(readFileSync(join(packageRoot, 'skills.lock'), 'utf8'), lockText);
     assert.ok(temps.length > 0);
     assert.ok(temps.every((dir) => !existsSync(dir)));
@@ -245,8 +270,14 @@ describe('updateStSkills', () => {
     const result = await updateStSkills(deps);
     assert.match(textOf(result), /skills\.lock/);
     assert.match(textOf(result), /not changed/);
-    assert.equal(runs.some((run) => run.argv[1] === 'release'), false);
-    assert.equal(readFileSync(join(packageRoot, 'skills', 'obsolete', 'SKILL.md'), 'utf8'), 'old obsolete');
+    assert.equal(
+      runs.some((run) => run.argv[1] === 'release'),
+      false,
+    );
+    assert.equal(
+      readFileSync(join(packageRoot, 'skills', 'obsolete', 'SKILL.md'), 'utf8'),
+      'old obsolete',
+    );
   });
 
   it('replaces skills, rewrites the lock, and drops skills removed upstream', async () => {
@@ -273,13 +304,41 @@ describe('updateStSkills', () => {
     );
     assert.equal(written, rebuilt);
     assert.deepEqual(installs(runs), [
-      ['gh', 'skill', 'install', PLUGIN_REPO, '--all', '--pin', NEW_PLUGIN, '--dir', join(temps[0]!, 'skills')],
-      ['gh', 'skill', 'install', PDS_REPO, 'pharo-dev-spaces', '--pin', NEW_PDS, '--dir', join(temps[0]!, 'skills')],
+      [
+        'gh',
+        'skill',
+        'install',
+        PLUGIN_REPO,
+        '--all',
+        '--pin',
+        NEW_PLUGIN,
+        '--dir',
+        join(temps[0]!, 'skills'),
+      ],
+      [
+        'gh',
+        'skill',
+        'install',
+        PDS_REPO,
+        'pharo-dev-spaces',
+        '--pin',
+        NEW_PDS,
+        '--dir',
+        join(temps[0]!, 'skills'),
+      ],
     ]);
     assert.equal(runs[0]!.options.timeoutMs, SKILLS_PROBE_TIMEOUT_MS);
-    assert.ok(runs.filter((run) => run.argv[1] === 'release').every((run) => run.options.timeoutMs === SKILLS_RELEASE_TIMEOUT_MS));
+    assert.ok(
+      runs
+        .filter((run) => run.argv[1] === 'release')
+        .every((run) => run.options.timeoutMs === SKILLS_RELEASE_TIMEOUT_MS),
+    );
     assert.ok(installs(runs).length === 2);
-    assert.ok(runs.filter((run) => run.argv.includes('--dir')).every((run) => run.options.timeoutMs === SKILLS_INSTALL_TIMEOUT_MS));
+    assert.ok(
+      runs
+        .filter((run) => run.argv.includes('--dir'))
+        .every((run) => run.options.timeoutMs === SKILLS_INSTALL_TIMEOUT_MS),
+    );
     assert.ok(runs.every((run) => run.options.signal === signal));
     assert.ok(temps.every((dir) => !existsSync(dir)));
     assert.doesNotMatch(message, /sudo/);
@@ -294,7 +353,10 @@ describe('updateStSkills', () => {
     const message = textOf(result);
     assert.match(message, /not changed/);
     assert.doesNotMatch(message, /Updated /);
-    assert.equal(readFileSync(join(packageRoot, 'skills', 'obsolete', 'SKILL.md'), 'utf8'), 'old obsolete');
+    assert.equal(
+      readFileSync(join(packageRoot, 'skills', 'obsolete', 'SKILL.md'), 'utf8'),
+      'old obsolete',
+    );
     assert.equal(readFileSync(join(packageRoot, 'skills.lock'), 'utf8'), lockText);
     assert.ok(temps.every((dir) => !existsSync(dir)));
   });
@@ -308,7 +370,10 @@ describe('updateStSkills', () => {
     const message = textOf(result);
     assert.match(message, new RegExp(PDS_REPO));
     assert.match(message, /not changed/);
-    assert.equal(readFileSync(join(packageRoot, 'skills', 'obsolete', 'SKILL.md'), 'utf8'), 'old obsolete');
+    assert.equal(
+      readFileSync(join(packageRoot, 'skills', 'obsolete', 'SKILL.md'), 'utf8'),
+      'old obsolete',
+    );
     assert.equal(readFileSync(join(packageRoot, 'skills.lock'), 'utf8'), lockText);
     assert.equal(existsSync(join(packageRoot, 'skills', 'kept')), false);
   });
@@ -356,7 +421,10 @@ describe('updateStSkills', () => {
     assert.match(message, new RegExp(packageRoot.replaceAll('/', '\\/')));
     assert.match(message, /EACCES/);
     assert.doesNotMatch(message, /sudo/);
-    assert.equal(readFileSync(join(packageRoot, 'skills', 'obsolete', 'SKILL.md'), 'utf8'), 'old obsolete');
+    assert.equal(
+      readFileSync(join(packageRoot, 'skills', 'obsolete', 'SKILL.md'), 'utf8'),
+      'old obsolete',
+    );
     assert.equal(readFileSync(join(packageRoot, 'skills.lock'), 'utf8'), lockText);
     assert.equal(existsSync(join(packageRoot, 'skills', 'kept')), false);
     assert.ok(temps.every((dir) => !existsSync(dir)));

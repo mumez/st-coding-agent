@@ -12,9 +12,7 @@ type SkillsLock = {
 };
 
 describe('skills.lock', () => {
-  const lock = JSON.parse(
-    readFileSync(join(packageRoot, 'skills.lock'), 'utf8'),
-  ) as SkillsLock;
+  const lock = JSON.parse(readFileSync(join(packageRoot, 'skills.lock'), 'utf8')) as SkillsLock;
 
   it('pins smalltalk-dev-plugin and pharo-dev-spaces by tag', () => {
     assert.deepEqual(

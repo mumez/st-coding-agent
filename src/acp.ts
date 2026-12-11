@@ -39,7 +39,9 @@ try {
     readJson: (path) => JSON.parse(readFileSync(path, 'utf8')),
   });
 } catch (error) {
-  console.error(`st-acp: cannot find ${PI_ACP_PACKAGE_NAME}: ${error instanceof Error ? error.message : String(error)}`);
+  console.error(
+    `st-acp: cannot find ${PI_ACP_PACKAGE_NAME}: ${error instanceof Error ? error.message : String(error)}`,
+  );
   process.exit(1);
 }
 

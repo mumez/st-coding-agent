@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { pdsCommandRequest, type PdsCommandRequest } from './pds/command.js';
-import { commandMessageOptions, handleToolCommand, type ToolCommandMessage } from './tool-command.js';
+import { type PdsCommandRequest, pdsCommandRequest } from './pds/command.js';
+import {
+  commandMessageOptions,
+  handleToolCommand,
+  type ToolCommandMessage,
+} from './tool-command.js';
 
 function setup(hasUI: boolean) {
   const messages: ToolCommandMessage[] = [];
@@ -63,7 +67,10 @@ describe('handleToolCommand', () => {
       progress: (text) => shown.push(text),
       timers: {
         now: () => now,
-        setInterval: (fn) => ((tick = fn), 1),
+        setInterval: (fn) => {
+          tick = fn;
+          return 1;
+        },
         clearInterval: () => {
           tick = undefined;
         },
@@ -92,7 +99,8 @@ describe('handleToolCommand', () => {
     const rpc = {
       ...deps,
       messageOptions: commandMessageOptions({ mode: 'rpc' }),
-      sendMessage: (message: ToolCommandMessage, options?: unknown) => sent.push([message, options]),
+      sendMessage: (message: ToolCommandMessage, options?: unknown) =>
+        sent.push([message, options]),
       notify: (message: string) => notices.push(message),
     };
     await handleToolCommand('list-slots', rpc);

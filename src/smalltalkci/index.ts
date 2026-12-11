@@ -22,7 +22,11 @@ const parameters = Type.Object({
   ),
 });
 
-function execute(params: { args?: string[] | undefined }, signal: AbortSignal | undefined, cwd: string) {
+function execute(
+  params: { args?: string[] | undefined },
+  signal: AbortSignal | undefined,
+  cwd: string,
+) {
   return runSmalltalkCi({
     args: params.args,
     home: resolveToolHome(SMALLTALK_CI_HOME_SPEC, process.env, homedir(), existsSync),

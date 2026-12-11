@@ -1,8 +1,8 @@
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
-import { runCommand, type RunFn } from '../run-command.js';
+import { type RunFn, runCommand } from '../run-command.js';
 import { registerToolCommand } from '../tool-command.js';
 import { updateStSkillsRequest } from './command.js';
-import { nodeSkillsUpdateFs, updateStSkills, type SkillsUpdateFs } from './tool.js';
+import { nodeSkillsUpdateFs, type SkillsUpdateFs, updateStSkills } from './tool.js';
 
 /** Register `/update-st-skills`. There is no LLM tool: the user runs the command. */
 export function registerSkillsUpdate(

@@ -1,4 +1,4 @@
-import { isProblem, tokensOrProblem, type Problem } from '../slash-commands.js';
+import { isProblem, type Problem, tokensOrProblem } from '../slash-commands.js';
 
 export const PDS_COMMAND_USAGE =
   'Usage: /pds <pds args...> [--connect-slot N], for example /pds slot 1 up --connect-slot 1';
@@ -20,6 +20,8 @@ export function pdsCommandRequest(text: string): PdsCommandRequest | Problem {
       problem: `${CONNECT_SLOT_FLAG} must appear once, followed by a slot number. ${PDS_COMMAND_USAGE}`,
     };
   }
-  const args = split.tokens.filter((_token, index) => index !== flagIndex && index !== flagIndex + 1);
+  const args = split.tokens.filter(
+    (_token, index) => index !== flagIndex && index !== flagIndex + 1,
+  );
   return { args, connectSlot: Number(value) };
 }

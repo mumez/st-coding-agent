@@ -40,7 +40,10 @@ export type DoctorInputs = {
 export function packageSkillNames(commands: CommandLike[], packageRoot: string): string[] {
   const skillsDir = join(packageRoot, 'skills') + sep;
   return commands
-    .filter((command) => command.source === 'skill' && (command.sourceInfo?.path ?? '').startsWith(skillsDir))
+    .filter(
+      (command) =>
+        command.source === 'skill' && (command.sourceInfo?.path ?? '').startsWith(skillsDir),
+    )
     .map((command) => command.name.replace(/^skill:\s*/, ''))
     .sort();
 }
@@ -73,6 +76,9 @@ export function buildDoctorReport(inputs: DoctorInputs): DoctorReport {
  * Write the report as one JSON line to fd 1. Outside interactive mode Pi redirects
  * `process.stdout.write` to stderr, but fd 1 stays the real stdout.
  */
-export function writeDoctorReport(report: DoctorReport, write: (fd: number, text: string) => void = writeSync): void {
+export function writeDoctorReport(
+  report: DoctorReport,
+  write: (fd: number, text: string) => void = writeSync,
+): void {
   write(1, `${JSON.stringify(report)}\n`);
 }

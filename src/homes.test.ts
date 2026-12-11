@@ -43,7 +43,10 @@ describe('resolveToolHome', () => {
 
   it('falls back to ~/.st when env is unset', () => {
     const exists = existsIn(`${stHome}/pyproject.toml`);
-    assert.deepEqual(resolveToolHome(spec, {}, userHome, exists), { home: stHome, source: 'default' });
+    assert.deepEqual(resolveToolHome(spec, {}, userHome, exists), {
+      home: stHome,
+      source: 'default',
+    });
   });
 
   it('falls back to ~/.st when env is invalid', () => {
@@ -68,6 +71,9 @@ describe('resolveToolHome', () => {
   it('names an invalid env value in the problem', () => {
     const result = resolveToolHome(spec, { PDS_HOME: '/opt/missing' }, userHome, existsIn());
     assert.ok('problem' in result);
-    assert.match(result.problem, /PDS_HOME=\/opt\/missing is not an absolute path to a checkout with pyproject\.toml/);
+    assert.match(
+      result.problem,
+      /PDS_HOME=\/opt\/missing is not an absolute path to a checkout with pyproject\.toml/,
+    );
   });
 });

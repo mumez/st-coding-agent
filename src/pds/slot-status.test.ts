@@ -3,7 +3,9 @@ import test from 'node:test';
 import { createSlotStatus, nextBoundSlot, SLOT_STATUS_KEY, slotStatusText } from './slot-status.js';
 import type { PdsResult } from './tool.js';
 
-function result(fields: { exitCode?: number | null; slot?: number; isError?: true } = {}): PdsResult {
+function result(
+  fields: { exitCode?: number | null; slot?: number; isError?: true } = {},
+): PdsResult {
   const r: PdsResult = {
     content: [{ type: 'text', text: '' }],
     details: {

@@ -67,7 +67,7 @@ export function buildSkillsLock(input: {
   const skills = [...input.read.listSkillDirs(input.skillsDir)].sort().map((dir) => {
     const meta = parseMeta(input.read.readText(join(input.skillsDir, dir, 'SKILL.md')));
     return {
-      name: meta['name'] || dir,
+      name: meta.name || dir,
       path: `${pathPrefix}/${dir}`,
       'github-repo': meta['github-repo'] ?? '',
       'github-pinned': meta['github-pinned'] ?? null,
