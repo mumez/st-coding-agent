@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `/update-st-skills [--force]` updates the bundled skills to the latest release tags of smalltalk-dev-plugin and pharo-dev-spaces, then rewrites `skills.lock`. A development checkout is refused; use `npm run sync-skills`. Restart the session or run `/reload` after an update.
 - `st --version` / `-v` prints the st version and the Pi version it runs on (`0.1.0 - based on pi 1.7.0`) instead of only the Pi version.
 - New `--st-version` flag prints only the st version. It also works as `pi -p --st-version` when st is installed with `pi install`.
 - Pi subcommands (`install`, `remove`, `uninstall`, `update`, `list`, `config`, `auth`, `mcp`) now work through `st`. Before, they were sent to the model as a prompt.

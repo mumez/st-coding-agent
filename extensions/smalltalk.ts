@@ -9,6 +9,7 @@ import { appendStSystemPrompt, loadMcpServers, toMcpServerConfig } from '../src/
 import { registerPds } from '../src/pds/index.js';
 import { PDS_HOME_SPEC } from '../src/pds/home.js';
 import { loadStSettings, resolveSmalltalkCiImage, stSettingsPath } from '../src/settings.js';
+import { registerSkillsUpdate } from '../src/skills-update/index.js';
 import { registerSmalltalkCi } from '../src/smalltalkci/index.js';
 import { SMALLTALK_CI_HOME_SPEC } from '../src/smalltalkci/home.js';
 import { readPackageVersion, ST_VERSION_FLAG } from '../src/version.js';
@@ -26,6 +27,7 @@ export default function (pi: ExtensionAPI): void {
 
   registerPds(pi, { mcpServers });
   registerSmalltalkCi(pi);
+  registerSkillsUpdate(pi, { packageRoot });
 
   // The `st` CLI answers this flag itself. Registering it covers `pi -p --st-version` and --help.
   pi.registerFlag(ST_VERSION_FLAG, {
