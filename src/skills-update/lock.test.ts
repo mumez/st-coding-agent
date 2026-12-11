@@ -1,0 +1,74 @@
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { describe, it } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { buildSkillsLock, formatSkillsLock, type SkillsLockReader } from './lock.js';
+
+const packageRoot = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
+
+const nodeReader: SkillsLockReader = {
+  readText: (path) => readFileSync(path, 'utf8'),
+  listSkillDirs: (skillsDir) =>
+    readdirSync(skillsDir)
+      .filter((name) => !name.startsWith('.') && existsSync(join(skillsDir, name, 'SKILL.md')))
+      .sort(),
+};
+
+describe('buildSkillsLock', () => {
+  it('reproduces skills.lock from the shipped skills directory', () => {
+    const lock = buildSkillsLock({
+      skillsDir: join(packageRoot, 'skills'),
+      pluginPin: 'v2.4.1',
+      pdsPin: 'v1.3.1',
+      read: nodeReader,
+    });
+    const expected = readFileSync(join(packageRoot, 'skills.lock'), 'utf8');
+    assert.equal(formatSkillsLock(lock), expected);
+  });
+
+  it('uses the given pins and the directory name when frontmatter omits a name', () => {
+    const files = new Map<string, string>([
+      [
+        'skills/zeta/SKILL.md',
+        `---
+name: from-frontmatter
+github-repo: https://github.com/mumez/smalltalk-dev-plugin
+github-pinned: v0.0.1
+github-ref: refs/tags/v0.0.1
+github-tree-sha: abc
+github-path: skills/zeta
+---
+body
+`,
+      ],
+      [
+        'skills/alpha/SKILL.md',
+        `---
+github-repo: https://github.com/mumez/pharo-dev-spaces
+---
+`,
+      ],
+    ]);
+    const lock = buildSkillsLock({
+      skillsDir: 'skills',
+      pluginPin: 'v9.9.9',
+      pdsPin: 'v8.8.8',
+      read: {
+        readText: (path) => files.get(path) ?? '',
+        listSkillDirs: () => ['zeta', 'alpha'],
+      },
+    });
+    assert.deepEqual(lock.sources, [
+      { repository: 'mumez/smalltalk-dev-plugin', pin: 'v9.9.9', skills: ['from-frontmatter'] },
+      { repository: 'mumez/pharo-dev-spaces', pin: 'v8.8.8', skills: ['alpha'] },
+    ]);
+    assert.deepEqual(
+      lock.skills.map((skill) => skill.name),
+      ['alpha', 'from-frontmatter'],
+    );
+    assert.equal(lock.skills[0]?.path, 'skills/alpha');
+    assert.equal(lock.skills[0]?.['github-pinned'], null);
+    assert.equal(lock.skills[1]?.['github-pinned'], 'v0.0.1');
+  });
+});
