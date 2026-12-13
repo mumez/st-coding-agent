@@ -7,7 +7,7 @@ You get the following without adding MCP servers or plugins yourself:
 - **Skills**: copies of the [smalltalk-dev-plugin](https://github.com/mumez/smalltalk-dev-plugin) skills (Tonel editing, import/export, lint, test, debugging, …) and the [pharo-dev-spaces](https://github.com/mumez/pharo-dev-spaces) skill, each pinned to a release tag.
 - **MCP servers**: [smalltalk-interop](https://github.com/mumez/smalltalk-interop-mcp-server) (talks to a running image) and [smalltalk-validator](https://github.com/mumez/smalltalk-validator-mcp-server) (Tonel syntax and lint).
 - **Tools and commands**: `pds` for [pharo-dev-spaces](https://github.com/mumez/pharo-dev-spaces) slots and `smalltalkci` for [smalltalkCI](https://github.com/hpi-swa/smalltalkCI) runs. The model can call both as tools, and you can run them yourself as `/pds` and `/smalltalkci`.
-- **Workspace awareness**: st detects `pds.json` and `.smalltalk.ston`, and shows the bound pds slot in the footer as `[slotN]`.
+- **Workspace awareness**: st detects `pds.json`, `pds-context.json`, and `.smalltalk.ston`, and shows the bound pds slot in the footer as `[slotN]`.
 
 Release notes: [CHANGES.md](./CHANGES.md).
 
@@ -115,7 +115,7 @@ If you installed st with `pi install`, use `pi -p --st-version`. `pi --version` 
 | `mcpServers` | Registered MCP servers (`smalltalk-interop`, `smalltalk-validator`) |
 | `tools` | st tools (`pds`, `smalltalkci`) |
 | `homes.pds`, `homes.smalltalkCI` | Resolved checkout and its source (`env` or `default`), or `home: null` with a `problem` telling you how to install it |
-| `markers` | Workspace search root, every `.smalltalk.ston` found (nearest first), and the nearest `pds.json` |
+| `markers` | Workspace search root, every `.smalltalk.ston` found (nearest first), the nearest `pds.json`, and the nearest `pds-context.json` |
 | `smalltalkCiImage` | Image smalltalkCI uses when `-s` is omitted |
 
 The doctor does not connect to the MCP servers or run the tools, so a missing `uv` or a stopped image does not show up here.
@@ -135,7 +135,7 @@ The install commands shallow-clone the upstream repository into `~/.st/…`. If 
 
 | Command | Behavior |
 |---|---|
-| `/pds <args…> [--connect-slot N]` | Run `pds` without the model. With `--connect-slot N`, st waits for that slot's SIS port and points `smalltalk-interop` at it, and the footer shows `[slotN]`. |
+| `/pds <args…> [--connect-slot N]` | Run `pds` without the model. With `--connect-slot N`, st waits for that slot's SIS port and points `smalltalk-interop` at it, and the footer shows `[slotN]`. With a [default slot](#default-slot-pds-contextjson), `/pds up`, `/pds gui`, `/pds down`, `/pds status`, and `/pds reset` act on that slot; `up` and `gui` also connect to it. |
 | `/smalltalkci [-s <image>] [<path/.smalltalk.ston>]` | Run smalltalkCI. Without a path, st uses the workspace's `.smalltalk.ston` if exactly one was found. |
 | `/install-pds`, `/install-smalltalkci` | Clone the tool into `~/.st`. |
 
@@ -144,6 +144,7 @@ Examples:
 ```text
 /pds list-slots
 /pds slot 1 up --connect-slot 1
+/pds up            # with a default slot N: /pds slot N up --connect-slot N
 /smalltalkci
 /smalltalkci -s Pharo64-13 /abs/path/to/.smalltalk.ston
 ```
@@ -177,7 +178,18 @@ When `-s` is omitted, the image is the first of:
 
 ### Workspace markers
 
-At the start of each agent turn, st walks from the current directory up to the git root (or to the filesystem root outside a git repository). It collects every `.smalltalk.ston` and the nearest `pds.json`, and adds their absolute paths to the system prompt. st never starts slots or runs smalltalkCI on its own.
+At the start of each agent turn, st walks from the current directory up to the git root (or to the filesystem root outside a git repository). It collects every `.smalltalk.ston` and the nearest `pds.json`, and adds their absolute paths to the system prompt. st never starts slots or runs smalltalkCI on its own; the only exception is the startup question below, which you answer.
+
+### Default slot (`pds-context.json`)
+
+`pds slot N <agent>` writes `pds-context.json` into the agent's workdir, recording the slot and its SIS port. When st starts in a directory whose nearest `pds-context.json` (searched up to the git root) is valid, st runs `pds slot N status` and compares the port with the file's `sisPort`:
+
+- **Ports differ, or the status check fails**: the file probably comes from another pds root. st ignores it, warns in the TUI, and notes it in the system prompt.
+- **Slot running**: st connects `smalltalk-interop` to it without asking and shows `[slotN]`.
+- **Slot stopped**: in the TUI, st asks `up`, `gui`, or `no`. `up` and `gui` start the slot and connect to it. `no` only points `smalltalk-interop` at the slot's SIS port. A slot without an image is not offered; create it with `/pds reset`.
+- **pharo-dev-spaces not installed**: st points `smalltalk-interop` at the file's `sisPort` and suggests `/install-pds` in the TUI.
+
+Outside the TUI (RPC, ACP, print), st never asks and never starts a slot. It connects to a running slot and otherwise points `smalltalk-interop` at the slot's SIS port. Unless the file was ignored, its slot becomes the session's default slot: the system prompt names it, and `/pds` accepts the shorthands above. The `pds` model tool still takes explicit slot numbers.
 
 ## Skills
 

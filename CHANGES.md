@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- st recognizes `pds-context.json`, which `pds slot N <agent>` writes into the workdir. At startup st checks the slot with `pds slot N status`. It connects to a running slot. For a stopped slot, the TUI asks `up` / `gui` / `no`, and other modes only point `smalltalk-interop` at the slot's SIS port. If the port differs from what pds reports, st ignores the file. The slot becomes the session's default, so `/pds up`, `/pds gui`, `/pds down`, `/pds status`, and `/pds reset` work without `slot N`, and `up` / `gui` connect automatically. `st --st-doctor` reports the file under `markers.pdsContext`.
 - `/update-st-skills [--force]` updates the bundled skills to the latest release tags of smalltalk-dev-plugin and pharo-dev-spaces, then rewrites `skills.lock`. A development checkout is refused; use `npm run sync-skills`. Restart the session or run `/reload` after an update.
 - `st --version` / `-v` prints the st version and the Pi version it runs on (`0.1.0 - based on pi 1.7.0`) instead of only the Pi version.
 - New `--st-version` flag prints only the st version. It also works as `pi -p --st-version` when st is installed with `pi install`.

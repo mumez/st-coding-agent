@@ -84,6 +84,7 @@ mkdirSync(join(workspace, '.git'), { recursive: true });
 mkdirSync(nested, { recursive: true });
 writeFileSync(join(workspace, '.smalltalk.ston'), 'SmalltalkCISpec {}\n');
 writeFileSync(join(workspace, 'pds.json'), '{}\n');
+writeFileSync(join(workspace, 'pds-context.json'), '{"slot": "slot1", "sisPort": 8087}\n');
 
 const env = { ...process.env };
 for (const name of [
@@ -122,6 +123,7 @@ const expected = {
     searchRoot: workspace,
     stonPaths: [join(workspace, '.smalltalk.ston')],
     pdsJson: join(workspace, 'pds.json'),
+    pdsContext: join(workspace, 'pds-context.json'),
   },
   smalltalkCiImage: IMAGE,
 };
