@@ -6,6 +6,7 @@ import {
   decideStartupSlot,
   expandDefaultSlot,
   type PdsContext,
+  type PdsContextState,
   parsePdsContext,
   pdsContextPromptParagraph,
   readPdsContext,
@@ -89,11 +90,22 @@ test('expandDefaultSlot connects after a shorthand up or gui', () => {
   );
 });
 
-test('expandDefaultSlot keeps an explicit --connect-slot', () => {
-  assert.deepEqual(expandDefaultSlot({ args: ['up'], connectSlot: 4 }, 3), {
+test('expandDefaultSlot accepts an explicit --connect-slot for the default slot', () => {
+  assert.deepEqual(expandDefaultSlot({ args: ['up'], connectSlot: 3 }, 3), {
     args: ['slot', '3', 'up'],
-    connectSlot: 4,
+    connectSlot: 3,
   });
+  assert.deepEqual(expandDefaultSlot({ args: ['status'], connectSlot: 3 }, 3), {
+    args: ['slot', '3', 'status'],
+    connectSlot: 3,
+  });
+});
+
+test('expandDefaultSlot rejects a shorthand whose --connect-slot names another slot', () => {
+  const problem = problemOf(expandDefaultSlot({ args: ['up'], connectSlot: 4 }, 3));
+  assert.match(problem, /slot 3/);
+  assert.match(problem, /--connect-slot 4/);
+  assert.match(problem, /\/pds slot 4 up --connect-slot 4/);
 });
 
 test('expandDefaultSlot leaves other commands and missing defaults alone', () => {
@@ -179,32 +191,72 @@ test('decideStartupSlot falls back to the file when pds is not installed', async
   assert.deepEqual(runs, []);
 });
 
-test('pdsContextPromptParagraph describes the default slot', () => {
-  const running = pdsContextPromptParagraph({ kind: 'running', context }, 2)!;
+const settled = (decision: StartupDecision): PdsContextState => ({ phase: 'settled', decision });
+
+test('pdsContextPromptParagraph says the slot is still being checked', () => {
+  const text = pdsContextPromptParagraph({ phase: 'checking', context }, undefined);
+  assert.match(text, /slot 2/);
+  assert.match(text, /8088/);
+  assert.match(text, /still checking/);
+  assert.match(text, /\["slot", "2", "status"\]/);
+});
+
+test('pdsContextPromptParagraph says st is connecting to a running slot', () => {
+  const text = pdsContextPromptParagraph(
+    { phase: 'acting', decision: { kind: 'running', context } },
+    undefined,
+  );
+  assert.match(text, /default pds slot is 2/);
+  assert.match(text, /connecting/);
+  assert.doesNotMatch(text, /points at/);
+});
+
+test('pdsContextPromptParagraph says st is asking about a stopped slot', () => {
+  const text = pdsContextPromptParagraph(
+    { phase: 'acting', decision: { kind: 'stopped', context, hasImage: true } },
+    undefined,
+  );
+  assert.match(text, /not running/);
+  assert.match(text, /asking the user/);
+});
+
+test('pdsContextPromptParagraph describes a settled default slot', () => {
+  const running = pdsContextPromptParagraph(settled({ kind: 'running', context }), 2);
   assert.match(running, /default pds slot is 2/);
   assert.match(running, /8088/);
   assert.match(running, /connected/);
 
+  const unreachable = pdsContextPromptParagraph(settled({ kind: 'running', context }), undefined);
+  assert.match(unreachable, /points at SIS port 8088/);
+
   const stopped = pdsContextPromptParagraph(
-    { kind: 'stopped', context, hasImage: true },
+    settled({ kind: 'stopped', context, hasImage: true }),
     undefined,
-  )!;
+  );
   assert.match(stopped, /default pds slot is 2/);
   assert.match(stopped, /not running/);
   assert.match(stopped, /only if the user asks/);
 
-  const noPds = pdsContextPromptParagraph({ kind: 'no-pds', context }, undefined)!;
+  const started = pdsContextPromptParagraph(
+    settled({ kind: 'stopped', context, hasImage: true }),
+    2,
+  );
+  assert.match(started, /connected/);
+
+  const noPds = pdsContextPromptParagraph(settled({ kind: 'no-pds', context }), undefined);
   assert.match(noPds, /install-pds/);
 });
 
-test('pdsContextPromptParagraph explains an ignored context', () => {
-  const text = pdsContextPromptParagraph(
-    { kind: 'ignored', path: context.path, reason: 'why' },
-    undefined,
-  )!;
-  assert.match(text, /ignored/);
-  assert.match(text, /why/);
-  assert.doesNotMatch(text, /default pds slot/);
+test('pdsContextPromptParagraph explains an ignored context in any phase', () => {
+  for (const phase of ['acting', 'settled'] as const) {
+    const text = pdsContextPromptParagraph(
+      { phase, decision: { kind: 'ignored', path: context.path, reason: 'why' } },
+      undefined,
+    );
+    assert.match(text, /ignored/);
+    assert.match(text, /why/);
+    assert.doesNotMatch(text, /default pds slot/);
+  }
 });
 
 test('readPdsContext reports a file it cannot read', () => {

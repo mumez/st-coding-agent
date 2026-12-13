@@ -71,15 +71,22 @@ const STARTING_ACTIONS: ReadonlySet<string> = new Set(['up', 'gui']);
 
 /**
  * With a default slot, `/pds up` means `/pds slot N up --connect-slot N`, and `/pds status`
- * means `/pds slot N status`. An explicit `--connect-slot` wins. Other commands are unchanged.
+ * means `/pds slot N status`. Other commands are unchanged. A shorthand whose explicit
+ * `--connect-slot` names another slot is refused: it would act on one slot and connect to another.
  */
 export function expandDefaultSlot(
   request: PdsCommandRequest,
   defaultSlot: number | undefined,
-): PdsCommandRequest {
+): PdsCommandRequest | Problem {
   const [action] = request.args;
   if (defaultSlot === undefined || action === undefined || !SLOT_ACTIONS.has(action)) {
     return request;
+  }
+  if (request.connectSlot !== undefined && request.connectSlot !== defaultSlot) {
+    const explicit = ['slot', String(request.connectSlot), ...request.args].join(' ');
+    return {
+      problem: `/pds ${request.args.join(' ')} acts on the default slot ${defaultSlot}, but --connect-slot ${request.connectSlot} names another slot. Name the slot explicitly, for example /pds ${explicit} --connect-slot ${request.connectSlot}.`,
+    };
   }
   const connectSlot =
     request.connectSlot ?? (STARTING_ACTIONS.has(action) ? defaultSlot : undefined);
@@ -158,26 +165,43 @@ export function defaultSlotOf(decision: StartupDecision): number | undefined {
   return decision.kind === 'ignored' ? undefined : decision.context.slot;
 }
 
-/** System-prompt paragraph for the startup decision. */
+/**
+ * Where the `pds-context.json` startup flow is: the `pds slot N status` check is running,
+ * the flow is acting on its decision (connecting, or asking whether to start the slot), or done.
+ */
+export type PdsContextState =
+  | { phase: 'checking'; context: PdsContext }
+  | { phase: 'acting' | 'settled'; decision: StartupDecision };
+
+/** System-prompt paragraph for the current startup state; `boundSlot` is the slot interop is bound to. */
 export function pdsContextPromptParagraph(
-  decision: StartupDecision,
+  state: PdsContextState,
   boundSlot: number | undefined,
 ): string {
+  if (state.phase === 'checking') {
+    const { slot, sisPort, path } = state.context;
+    return `${path} names pds slot ${slot} (SIS port ${sisPort}); st is still checking it. Call pds with ["slot", "${slot}", "status"] before relying on that slot.`;
+  }
+  const { decision } = state;
   if (decision.kind === 'ignored') {
     return `${decision.path} was ignored: ${decision.reason}. st did not pick a slot from it.`;
   }
   const { slot, sisPort, path } = decision.context;
   const lines = [`From ${path}, this session's default pds slot is ${slot} (SIS port ${sisPort}).`];
   if (boundSlot === slot) {
-    lines.push(`It is running and smalltalk-interop is connected to it.`);
+    lines.push('It is running and smalltalk-interop is connected to it.');
   } else if (decision.kind === 'no-pds') {
     lines.push(
       `pharo-dev-spaces is not installed, so st could not check the slot; smalltalk-interop points at SIS port ${sisPort}. Suggest /install-pds if the user wants to manage slots.`,
     );
   } else if (decision.kind === 'running') {
     lines.push(
-      `It is running; smalltalk-interop points at SIS port ${sisPort}. Call pds with ["slot", "${slot}", "status"] and connectSlot ${slot} if interop tools cannot reach it.`,
+      state.phase === 'acting'
+        ? 'It is running; st is connecting smalltalk-interop to it.'
+        : `It is running; smalltalk-interop points at SIS port ${sisPort}. Call pds with ["slot", "${slot}", "status"] and connectSlot ${slot} if interop tools cannot reach it.`,
     );
+  } else if (state.phase === 'acting') {
+    lines.push('It is not running; st is asking the user whether to start it.');
   } else {
     lines.push(
       `It is not running; smalltalk-interop points at SIS port ${sisPort}. Call pds with ["slot", "${slot}", "up"] and connectSlot ${slot} only if the user asks.`,

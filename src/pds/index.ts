@@ -13,13 +13,15 @@ import { pdsCommandRequestWithDefault } from './command.js';
 import {
   decideStartupSlot,
   defaultSlotOf,
+  type PdsContext,
+  type PdsContextState,
   pdsContextPromptParagraph,
   readPdsContext,
   type StartupDecision,
 } from './context.js';
 import { PDS_HOME_SPEC } from './home.js';
 import { createSlotStatus, type StatusUI } from './slot-status.js';
-import { runStartupFlow } from './startup.js';
+import { runStartupFlow, type StartupAction } from './startup.js';
 import {
   INTEROP_SERVER,
   type InteropBinding,
@@ -44,15 +46,21 @@ const parameters = Type.Object({
   ),
 });
 
-/** The session's `pds-context.json` handling, driven by the extension's session hooks. */
+/**
+ * The session's `pds-context.json` handling, driven by the extension's session hooks.
+ *
+ * State lives in the {@link registerPds} closure. That is one session per closure: Pi builds new
+ * session services, and so reloads this extension, for every `/new`, `/resume`, `/fork`, and
+ * `/reload`.
+ */
 export type PdsSession = {
   /**
    * Start the `pds-context.json` flow once per load: check the slot, then connect to it, ask
    * whether to start it (TUI only), or point smalltalk-interop at its SIS port. Does not wait.
    */
   startFromWorkspace(ctx: ExtensionContext, pdsContextPath: string | null): void;
-  /** System-prompt paragraph for the default slot, once the slot check has finished. */
-  promptParagraph(): Promise<string | null>;
+  /** System-prompt paragraph for the default slot as of now. Never waits for the flow. */
+  promptParagraph(): string | null;
 };
 
 function pdsHome() {
@@ -75,7 +83,8 @@ export function registerPds(
 
   const slotStatus = createSlotStatus();
   let defaultSlot: number | undefined;
-  let startup: Promise<StartupDecision | null> | undefined;
+  let started = false;
+  let state: PdsContextState | undefined;
 
   async function execute(
     params: { args: string[]; connectSlot?: number | undefined },
@@ -130,59 +139,56 @@ export function registerPds(
 
   registerInstallCommand(pi, PDS_HOME_SPEC);
 
-  function decide(pdsContextPath: string): Promise<StartupDecision> {
-    const context = readPdsContext(pdsContextPath, (path) => readFileSync(path, 'utf8'));
-    if (isProblem(context)) {
-      return Promise.resolve({ kind: 'ignored', path: pdsContextPath, reason: context.problem });
-    }
-    return decideStartupSlot({ context, home: pdsHome(), run: runCommand });
-  }
-
   return {
     startFromWorkspace(ctx, pdsContextPath) {
-      if (startup !== undefined) return;
-      if (pdsContextPath === null) {
-        startup = Promise.resolve(null);
-        return;
+      if (started) return;
+      started = true;
+      if (pdsContextPath === null) return;
+      const context = readPdsContext(pdsContextPath, (path) => readFileSync(path, 'utf8'));
+      const flowDeps = {
+        mode: ctx.mode,
+        ui: ctx.ui,
+        connect: (slot: number, action: StartupAction) =>
+          execute({ args: ['slot', String(slot), action], connectSlot: slot }, undefined, ctx.ui),
+        pointInteropAt: (target: PdsContext) =>
+          registerInterop({
+            server: INTEROP_SERVER,
+            sisPort: String(target.sisPort),
+            slot: target.slot,
+          }),
+      };
+      const act = async (decision: StartupDecision) => {
+        defaultSlot = defaultSlotOf(decision);
+        state = { phase: 'acting', decision };
+        try {
+          await runStartupFlow(decision, flowDeps);
+        } finally {
+          state = { phase: 'settled', decision };
+        }
+      };
+      let flow: Promise<void>;
+      if (isProblem(context)) {
+        flow = act({ kind: 'ignored', path: pdsContextPath, reason: context.problem });
+      } else {
+        state = { phase: 'checking', context };
+        flow = decideStartupSlot({ context, home: pdsHome(), run: runCommand })
+          .catch(
+            (error): StartupDecision => ({
+              kind: 'ignored',
+              path: pdsContextPath,
+              reason: `checking the slot failed: ${(error as Error).message}`,
+            }),
+          )
+          .then(act);
       }
-      startup = decide(pdsContextPath).catch(
-        (error): StartupDecision => ({
-          kind: 'ignored',
-          path: pdsContextPath,
-          reason: `checking the slot failed: ${(error as Error).message}`,
-        }),
-      );
-      void startup
-        .then((decision) => {
-          if (decision === null) return;
-          defaultSlot = defaultSlotOf(decision);
-          return runStartupFlow(decision, {
-            mode: ctx.mode,
-            ui: ctx.ui,
-            connect: (slot, action) =>
-              execute(
-                { args: ['slot', String(slot), action], connectSlot: slot },
-                undefined,
-                ctx.ui,
-              ),
-            pointInteropAt: (context) =>
-              registerInterop({
-                server: INTEROP_SERVER,
-                sisPort: String(context.sisPort),
-                slot: context.slot,
-              }),
-          });
-        })
-        .catch((error: unknown) => {
-          if (ctx.mode === 'tui') {
-            ctx.ui.notify(`pds-context.json: ${(error as Error).message}`, 'error');
-          }
-        });
+      void flow.catch((error: unknown) => {
+        if (ctx.mode === 'tui') {
+          ctx.ui.notify(`pds-context.json: ${(error as Error).message}`, 'error');
+        }
+      });
     },
-    async promptParagraph() {
-      const decision = await startup;
-      if (!decision) return null;
-      return pdsContextPromptParagraph(decision, slotStatus.current());
+    promptParagraph() {
+      return state === undefined ? null : pdsContextPromptParagraph(state, slotStatus.current());
     },
   };
 }

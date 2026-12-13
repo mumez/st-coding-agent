@@ -58,4 +58,5 @@ test('pdsCommandRequestWithDefault expands shorthands only with a default slot',
     connectSlot: 1,
   });
   assert.match(problemOf(pdsCommandRequestWithDefault('  ', 2)), /^Usage: \/pds/);
+  assert.match(problemOf(pdsCommandRequestWithDefault('up --connect-slot 4', 2)), /slot 2/);
 });

@@ -75,11 +75,11 @@ export default function (pi: ExtensionAPI): void {
     process.exit(0);
   });
 
-  pi.on('before_agent_start', async (event, ctx) => {
+  pi.on('before_agent_start', (event, ctx) => {
     let systemPrompt = appendStSystemPrompt(event.systemPrompt);
     const workspace = workspacePromptParagraph(findWorkspaceMarkers(ctx.cwd));
     if (workspace !== null) systemPrompt = `${systemPrompt}\n\n${workspace}`;
-    const slot = await pds.promptParagraph();
+    const slot = pds.promptParagraph();
     if (slot !== null) systemPrompt = `${systemPrompt}\n\n${slot}`;
     return { systemPrompt };
   });
