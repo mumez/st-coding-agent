@@ -99,7 +99,12 @@ describe('findWorkspaceMarkers', () => {
 describe('workspacePromptParagraph', () => {
   it('returns null when no markers were found', () => {
     assert.equal(
-      workspacePromptParagraph({ searchRoot: '/r', stonPaths: [], pdsJson: null, pdsContext: null }),
+      workspacePromptParagraph({
+        searchRoot: '/r',
+        stonPaths: [],
+        pdsJson: null,
+        pdsContext: null,
+      }),
       null,
     );
   });
