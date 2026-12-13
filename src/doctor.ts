@@ -20,7 +20,12 @@ export type DoctorReport = {
   mcpServers: string[];
   tools: string[];
   homes: { pds: DoctorHome; smalltalkCI: DoctorHome };
-  markers: { searchRoot: string; stonPaths: string[]; pdsJson: string | null };
+  markers: {
+    searchRoot: string;
+    stonPaths: string[];
+    pdsJson: string | null;
+    pdsContext: string | null;
+  };
   smalltalkCiImage: string;
 };
 
@@ -67,6 +72,7 @@ export function buildDoctorReport(inputs: DoctorInputs): DoctorReport {
       searchRoot: inputs.markers.searchRoot,
       stonPaths: inputs.markers.stonPaths,
       pdsJson: inputs.markers.pdsJson,
+      pdsContext: inputs.markers.pdsContext,
     },
     smalltalkCiImage: inputs.smalltalkCiImage,
   };

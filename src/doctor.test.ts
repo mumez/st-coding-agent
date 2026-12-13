@@ -40,7 +40,7 @@ function inputs(overrides: Partial<DoctorInputs> = {}): DoctorInputs {
     toolNames: ['read', 'smalltalkci', 'bash', 'pds'],
     pdsHome: { home: '/home/u/.st/pharo-dev-spaces', source: 'default' },
     smalltalkCiHome: { problem: 'smalltalkCI was not found.' },
-    markers: { searchRoot: '/w', stonPaths: ['/w/.smalltalk.ston'], pdsJson: null },
+    markers: { searchRoot: '/w', stonPaths: ['/w/.smalltalk.ston'], pdsJson: null, pdsContext: null },
     smalltalkCiImage: 'Pharo64-14',
     ...overrides,
   };
@@ -63,7 +63,7 @@ describe('buildDoctorReport', () => {
         pds: { home: '/home/u/.st/pharo-dev-spaces', source: 'default' },
         smalltalkCI: { home: null, problem: 'smalltalkCI was not found.' },
       },
-      markers: { searchRoot: '/w', stonPaths: ['/w/.smalltalk.ston'], pdsJson: null },
+      markers: { searchRoot: '/w', stonPaths: ['/w/.smalltalk.ston'], pdsJson: null, pdsContext: null },
       smalltalkCiImage: 'Pharo64-14',
     });
   });
