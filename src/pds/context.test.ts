@@ -8,6 +8,7 @@ import {
   type PdsContext,
   parsePdsContext,
   pdsContextPromptParagraph,
+  readPdsContext,
   type StartupDecision,
 } from './context.js';
 
@@ -204,4 +205,20 @@ test('pdsContextPromptParagraph explains an ignored context', () => {
   assert.match(text, /ignored/);
   assert.match(text, /why/);
   assert.doesNotMatch(text, /default pds slot/);
+});
+
+test('readPdsContext reports a file it cannot read', () => {
+  const problem = readPdsContext('/w/pds-context.json', () => {
+    throw new Error('EACCES: permission denied');
+  });
+  assert.match(problemOf(problem), /pds-context\.json/);
+  assert.match(problemOf(problem), /EACCES/);
+});
+
+test('readPdsContext parses what it reads', () => {
+  const read = readPdsContext('/w/pds-context.json', (path) => {
+    assert.equal(path, '/w/pds-context.json');
+    return JSON.stringify({ slot: 'slot2', sisPort: 8088 });
+  });
+  assert.deepEqual(read, { path: '/w/pds-context.json', slot: 2, sisPort: 8088 });
 });

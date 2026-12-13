@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Problem } from '../slash-commands.js';
-import { pdsCommandRequest } from './command.js';
+import { pdsCommandRequest, pdsCommandRequestWithDefault } from './command.js';
 
 function problemOf(value: object): string {
   assert.ok('problem' in value, `expected a problem, got ${JSON.stringify(value)}`);
@@ -42,4 +42,20 @@ test('an empty /pds reports its usage', () => {
 
 test('a quoting problem is reported', () => {
   assert.match(problemOf(pdsCommandRequest(`slot 'x`)), /unterminated ' quote/);
+});
+
+test('pdsCommandRequestWithDefault expands shorthands only with a default slot', () => {
+  assert.deepEqual(pdsCommandRequestWithDefault('up', 2), {
+    args: ['slot', '2', 'up'],
+    connectSlot: 2,
+  });
+  assert.deepEqual(pdsCommandRequestWithDefault('up', undefined), {
+    args: ['up'],
+    connectSlot: undefined,
+  });
+  assert.deepEqual(pdsCommandRequestWithDefault('slot 1 up --connect-slot 1', 2), {
+    args: ['slot', '1', 'up'],
+    connectSlot: 1,
+  });
+  assert.match(problemOf(pdsCommandRequestWithDefault('  ', 2)), /^Usage: \/pds/);
 });

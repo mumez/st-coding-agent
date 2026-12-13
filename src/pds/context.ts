@@ -51,6 +51,20 @@ export function parsePdsContext(path: string, text: string): PdsContext | Proble
   return context;
 }
 
+/** Read and parse `pds-context.json`; a read error becomes a problem. */
+export function readPdsContext(
+  path: string,
+  readFile: (path: string) => string,
+): PdsContext | Problem {
+  let text: string;
+  try {
+    text = readFile(path);
+  } catch (error) {
+    return { problem: `${path} could not be read: ${(error as Error).message}.` };
+  }
+  return parsePdsContext(path, text);
+}
+
 /** `pds slot N <action>` actions that `/pds <action>` may use with the default slot. */
 const SLOT_ACTIONS: ReadonlySet<string> = new Set(['up', 'gui', 'down', 'status', 'reset']);
 const STARTING_ACTIONS: ReadonlySet<string> = new Set(['up', 'gui']);
