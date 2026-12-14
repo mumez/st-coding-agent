@@ -3,6 +3,7 @@ import { dirname, join, resolve } from 'node:path';
 
 export const STON_FILE = '.smalltalk.ston';
 export const PDS_JSON_FILE = 'pds.json';
+export const PDS_CONTEXT_FILE = 'pds-context.json';
 
 export type WorkspaceMarkers = {
   /** Last directory checked: the git root, or the filesystem root outside a git repo. */
@@ -11,6 +12,8 @@ export type WorkspaceMarkers = {
   stonPaths: string[];
   /** Nearest `pds.json`, or null. */
   pdsJson: string | null;
+  /** Nearest `pds-context.json` (written by `pds slot N <agent>`), or null. */
+  pdsContext: string | null;
 };
 
 function isFile(path: string): boolean {
@@ -28,17 +31,20 @@ function isFile(path: string): boolean {
 export function findWorkspaceMarkers(cwd: string): WorkspaceMarkers {
   const stonPaths: string[] = [];
   let pdsJson: string | null = null;
+  let pdsContext: string | null = null;
   let dir = resolve(cwd);
   for (;;) {
     const ston = join(dir, STON_FILE);
     if (isFile(ston)) stonPaths.push(ston);
     const pds = join(dir, PDS_JSON_FILE);
     if (pdsJson === null && isFile(pds)) pdsJson = pds;
+    const context = join(dir, PDS_CONTEXT_FILE);
+    if (pdsContext === null && isFile(context)) pdsContext = context;
     const parent = dirname(dir);
     if (existsSync(join(dir, '.git')) || parent === dir) break;
     dir = parent;
   }
-  return { searchRoot: dir, stonPaths, pdsJson };
+  return { searchRoot: dir, stonPaths, pdsJson, pdsContext };
 }
 
 /** System-prompt paragraph describing discovered markers, or null when there are none. */

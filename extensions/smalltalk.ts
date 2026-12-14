@@ -25,7 +25,7 @@ export default function (pi: ExtensionAPI): void {
     pi.registerMcpServer(name, toMcpServerConfig(entry, process.env));
   }
 
-  registerPds(pi, { mcpServers });
+  const pds = registerPds(pi, { mcpServers });
   registerSmalltalkCi(pi);
   registerSkillsUpdate(pi, { packageRoot });
 
@@ -49,7 +49,10 @@ export default function (pi: ExtensionAPI): void {
       writeSync(1, `${readPackageVersion(packageJsonPath)}\n`);
       process.exit(0);
     }
-    if (pi.getFlag(DOCTOR_FLAG) !== true) return;
+    if (pi.getFlag(DOCTOR_FLAG) !== true) {
+      pds.startFromWorkspace(ctx, findWorkspaceMarkers(ctx.cwd).pdsContext);
+      return;
+    }
     const userHome = homedir();
     const report = buildDoctorReport({
       version: readPackageVersion(packageJsonPath),
@@ -76,6 +79,8 @@ export default function (pi: ExtensionAPI): void {
     let systemPrompt = appendStSystemPrompt(event.systemPrompt);
     const workspace = workspacePromptParagraph(findWorkspaceMarkers(ctx.cwd));
     if (workspace !== null) systemPrompt = `${systemPrompt}\n\n${workspace}`;
+    const slot = pds.promptParagraph();
+    if (slot !== null) systemPrompt = `${systemPrompt}\n\n${slot}`;
     return { systemPrompt };
   });
 }

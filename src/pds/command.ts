@@ -1,4 +1,5 @@
 import { isProblem, type Problem, tokensOrProblem } from '../slash-commands.js';
+import { expandDefaultSlot } from './context.js';
 
 export const PDS_COMMAND_USAGE =
   'Usage: /pds <pds args...> [--connect-slot N], for example /pds slot 1 up --connect-slot 1';
@@ -24,4 +25,13 @@ export function pdsCommandRequest(text: string): PdsCommandRequest | Problem {
     (_token, index) => index !== flagIndex && index !== flagIndex + 1,
   );
   return { args, connectSlot: Number(value) };
+}
+
+/** {@link pdsCommandRequest}, then expand `/pds up` and friends with the session's default slot. */
+export function pdsCommandRequestWithDefault(
+  text: string,
+  defaultSlot: number | undefined,
+): PdsCommandRequest | Problem {
+  const request = pdsCommandRequest(text);
+  return isProblem(request) ? request : expandDefaultSlot(request, defaultSlot);
 }
