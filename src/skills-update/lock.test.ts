@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { readSkillPins } from '../test-support/skill-pins.js';
 import { buildSkillsLock, formatSkillsLock, type SkillsLockReader } from './lock.js';
 
 const packageRoot = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
@@ -19,8 +20,7 @@ describe('buildSkillsLock', () => {
   it('reproduces skills.lock from the shipped skills directory', () => {
     const lock = buildSkillsLock({
       skillsDir: join(packageRoot, 'skills'),
-      pluginPin: 'v2.4.1',
-      pdsPin: 'v1.3.1',
+      ...readSkillPins(packageRoot),
       read: nodeReader,
     });
     const expected = readFileSync(join(packageRoot, 'skills.lock'), 'utf8');

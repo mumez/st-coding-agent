@@ -38,7 +38,7 @@ extensions/
   smalltalk.ts           pi.extensions entry. Only composes: MCP registration, register* calls, doctor flag, prompt hooks
   welcome.ts             TUI header. Loaded by the `st` CLI only, so it is intentionally absent from pi.extensions
 mcp/.mcp.json            bundled MCP server config
-skills/                  pinned skill copies (vendored; do not hand-edit). Pins live in skills.lock
+skills/                  pinned skill copies (vendored; do not hand-edit). Tags are set in skill-pins.env and recorded in skills.lock
 assets/banner.txt        welcome banner
 scripts/                 drive-doctor.mjs (isolated smoke), sync-skills.sh
 ```
@@ -69,7 +69,7 @@ A single package serves three entry points. Changes must keep all three working:
 - Never load the welcome header outside the interactive TUI.
 - Never commit secrets or machine-local paths into shipped config (`mcp/.mcp.json`, `package.json`).
 - Ask before changing default clone URLs, the `~/.st` layout, or the default CI image (`Pharo64-14`), before bumping Pi or pi-acp across a major version, before making the package public, or before adding MCP servers or bundling heavy toolchains.
-- Skill pins must stay explicit and reproducible: update `skills.lock` through `npm run sync-skills`, and don't edit `skills/` by hand.
+- Skill pins must stay explicit and reproducible: bump tags in `skill-pins.env`, update `skills.lock` through `npm run sync-skills`, and don't edit `skills/` by hand.
 
 ## Verification
 

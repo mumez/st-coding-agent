@@ -212,7 +212,7 @@ node dist/cli.js --version
 
 `npm run smoke` (`scripts/drive-doctor.mjs`) runs `st --st-doctor` with a temporary `HOME`, Pi agent directory, and workspace, then checks every report field. It fails if the real `~/.pi` changes during the run. To check an installed package instead of the repo build, pass `--cli <prefix>/lib/node_modules/@mumez/st/dist/cli.js`. Add `--keep` to keep the sandbox for inspection.
 
-Refresh the pinned skills (requires `gh` with `gh skill`):
+Refresh the pinned skills (requires `gh` with `gh skill`). The release tags are set in [`skill-pins.env`](./skill-pins.env) (`SMALLTALK_DEV_PLUGIN_PIN`, `PDS_SKILL_PIN`); bump a tag there, then run:
 
 ```bash
 npm run sync-skills

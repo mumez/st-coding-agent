@@ -11,8 +11,10 @@
   "files": [
     "dist",
     "!dist/**/*.test.*",
+    "!dist/test-support",
     "src",
     "!src/**/*.test.ts",
+    "!src/test-support",
     "extensions",
     "mcp",
     "skills",
