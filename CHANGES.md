@@ -1,6 +1,8 @@
 # Changes
 
-## Unreleased
+## v0.2.0
+
+### Features
 
 - st recognizes `pds-context.json`, which `pds slot N <agent>` writes into the workdir. At startup st checks the slot with `pds slot N status`. It connects to a running slot. For a stopped slot, the TUI asks `up` / `gui` / `no`, and other modes only point `smalltalk-interop` at the slot's SIS port. If the port differs from what pds reports, st ignores the file. The slot becomes the session's default, so `/pds up`, `/pds gui`, `/pds down`, `/pds status`, and `/pds reset` work without `slot N`, and `up` / `gui` connect automatically. `st --st-doctor` reports the file under `markers.pdsContext`.
 - `/update-st-skills [--force]` updates the bundled skills to the latest release tags of smalltalk-dev-plugin and pharo-dev-spaces, then rewrites `skills.lock`. A development checkout is refused; use `npm run sync-skills`. Restart the session or run `/reload` after an update.
@@ -8,6 +10,19 @@
 - New `--st-version` flag prints only the st version. It also works as `pi -p --st-version` when st is installed with `pi install`.
 - Pi subcommands (`install`, `remove`, `uninstall`, `update`, `list`, `config`, `auth`, `mcp`) now work through `st`. Before, they were sent to the model as a prompt.
 - `st update` refuses to update Pi itself and points to `npm install -g @mumez/st@latest`. Updating packages (`--extensions`, `--extension <source>`, `<source>`) and model catalogs (`--models`) works as in Pi.
+
+### Bundled skills
+
+- Skill pins bumped to `mumez/smalltalk-dev-plugin@v2.4.3` and `mumez/pharo-dev-spaces@v1.4.0`.
+
+### Dependencies
+
+- `pi-acp` ^0.0.36.
+- Development: `@earendil-works/pi-coding-agent` ^1.10.0, `typescript` ^5.9.0.
+
+### Development
+
+- Biome added for lint and format (`npm run lint`, `lint:fix`, `format`). CI runs `npm run lint` before typecheck.
 
 ## v0.1.0
 
