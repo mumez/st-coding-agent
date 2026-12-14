@@ -13,10 +13,9 @@ test('an empty /smalltalkci is allowed so defaults apply', () => {
 });
 
 test('smalltalkCiCommandRequest passes tokens through as args', () => {
-  assert.deepEqual(
-    smalltalkCiCommandRequest('-s Pharo64-14 /abs/.smalltalk.ston'),
-    { args: ['-s', 'Pharo64-14', '/abs/.smalltalk.ston'] },
-  );
+  assert.deepEqual(smalltalkCiCommandRequest('-s Pharo64-14 /abs/.smalltalk.ston'), {
+    args: ['-s', 'Pharo64-14', '/abs/.smalltalk.ston'],
+  });
 });
 
 test('a quoting problem is reported', () => {

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import { resolveToolHome, type ToolHomeSpec } from './homes.js';
-import { CLONE_TIMEOUT_MS, installTool, nodeInstallFs, type InstallDeps } from './install-tools.js';
+import { CLONE_TIMEOUT_MS, type InstallDeps, installTool, nodeInstallFs } from './install-tools.js';
 import type { RunOptions } from './run-command.js';
 
 const spec: ToolHomeSpec = {
@@ -17,7 +17,14 @@ const spec: ToolHomeSpec = {
 };
 
 /** Fake git: `git clone ... <target>` creates the marker unless told to fail. */
-function setup(options: { cloneExit?: number; writeMarker?: boolean; confirm?: boolean | 'none'; env?: Record<string, string> } = {}) {
+function setup(
+  options: {
+    cloneExit?: number;
+    writeMarker?: boolean;
+    confirm?: boolean | 'none';
+    env?: Record<string, string>;
+  } = {},
+) {
   const userHome = mkdtempSync(join(tmpdir(), 'st-install-'));
   const target = join(userHome, '.st', 'smalltalkCI');
   const runs: { argv: string[]; options: RunOptions }[] = [];
@@ -30,7 +37,8 @@ function setup(options: { cloneExit?: number; writeMarker?: boolean; confirm?: b
     now: () => new Date(2026, 11, 4, 9, 8, 7),
     async run(argv, runOptions) {
       runs.push({ argv, options: runOptions });
-      if (options.cloneExit) return { exitCode: options.cloneExit, stdout: '', stderr: 'fatal: nope' };
+      if (options.cloneExit)
+        return { exitCode: options.cloneExit, stdout: '', stderr: 'fatal: nope' };
       const dest = argv.at(-1)!;
       mkdirSync(join(dest, 'bin'), { recursive: true });
       if (options.writeMarker !== false) writeFileSync(join(dest, 'bin', 'smalltalkci'), '');
@@ -52,9 +60,10 @@ describe('installTool', () => {
     const result = await installTool(deps);
     assert.equal(result.ok, true);
     assert.equal(result.home, target);
-    assert.deepEqual(runs.map((r) => r.argv), [
-      ['git', 'clone', '--depth', '1', spec.repoUrl, target],
-    ]);
+    assert.deepEqual(
+      runs.map((r) => r.argv),
+      [['git', 'clone', '--depth', '1', spec.repoUrl, target]],
+    );
     assert.equal(runs[0]!.options.timeoutMs, CLONE_TIMEOUT_MS);
     assert.ok(existsSync(join(target, 'bin', 'smalltalkci')));
     assert.match(result.message, /Installed smalltalkCI into/);
@@ -143,6 +152,9 @@ describe('installTool', () => {
     const { userHome, target, deps } = setup();
     assert.ok('problem' in resolveToolHome(spec, {}, userHome, existsSync));
     await installTool(deps);
-    assert.deepEqual(resolveToolHome(spec, {}, userHome, existsSync), { home: target, source: 'default' });
+    assert.deepEqual(resolveToolHome(spec, {}, userHome, existsSync), {
+      home: target,
+      source: 'default',
+    });
   });
 });

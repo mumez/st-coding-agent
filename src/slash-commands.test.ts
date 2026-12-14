@@ -7,14 +7,15 @@ test('splitCommandLine splits on whitespace', () => {
 });
 
 test('splitCommandLine keeps quoted text together', () => {
-  assert.deepEqual(
-    splitCommandLine(`-s Pharo64-14 "/tmp/my project/.smalltalk.ston" 'a b'`),
-    { tokens: ['-s', 'Pharo64-14', '/tmp/my project/.smalltalk.ston', 'a b'] },
-  );
+  assert.deepEqual(splitCommandLine(`-s Pharo64-14 "/tmp/my project/.smalltalk.ston" 'a b'`), {
+    tokens: ['-s', 'Pharo64-14', '/tmp/my project/.smalltalk.ston', 'a b'],
+  });
 });
 
 test('splitCommandLine honors backslash escapes outside single quotes', () => {
-  assert.deepEqual(splitCommandLine(String.raw`a\ b "c\"d" 'e\f'`), { tokens: ['a b', 'c"d', String.raw`e\f`] });
+  assert.deepEqual(splitCommandLine(String.raw`a\ b "c\"d" 'e\f'`), {
+    tokens: ['a b', 'c"d', String.raw`e\f`],
+  });
 });
 
 test('splitCommandLine keeps an empty quoted token', () => {
@@ -22,7 +23,9 @@ test('splitCommandLine keeps an empty quoted token', () => {
 });
 
 test('splitCommandLine reports an unterminated quote', () => {
-  assert.deepEqual(splitCommandLine('slot "1 up'), { problem: 'The command line has an unterminated " quote.' });
+  assert.deepEqual(splitCommandLine('slot "1 up'), {
+    problem: 'The command line has an unterminated " quote.',
+  });
 });
 
 test('tokensOrProblem turns an empty line into the usage problem', () => {

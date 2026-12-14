@@ -5,8 +5,8 @@ import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import {
   findWorkspaceMarkers,
-  workspacePromptParagraph,
   type WorkspaceMarkers,
+  workspacePromptParagraph,
 } from './workspace.js';
 
 function tempTree(): string {
@@ -24,8 +24,14 @@ describe('findWorkspaceMarkers', () => {
     mkdirSync(join(repo, '.git'), { recursive: true });
     touch(join(root, '.smalltalk.ston'));
     touch(join(root, 'pds.json'));
+    touch(join(root, 'pds-context.json'));
     const markers = findWorkspaceMarkers(repo);
-    assert.deepEqual(markers, { searchRoot: repo, stonPaths: [], pdsJson: null });
+    assert.deepEqual(markers, {
+      searchRoot: repo,
+      stonPaths: [],
+      pdsJson: null,
+      pdsContext: null,
+    });
   });
 
   it('finds one .smalltalk.ston and pds.json at the git root from a subdirectory', () => {
@@ -34,11 +40,13 @@ describe('findWorkspaceMarkers', () => {
     mkdirSync(join(repo, 'src', 'Foo'), { recursive: true });
     touch(join(repo, '.smalltalk.ston'));
     touch(join(repo, 'pds.json'));
+    touch(join(repo, 'pds-context.json'));
     const markers = findWorkspaceMarkers(join(repo, 'src', 'Foo'));
     assert.deepEqual(markers, {
       searchRoot: repo,
       stonPaths: [join(repo, '.smalltalk.ston')],
       pdsJson: join(repo, 'pds.json'),
+      pdsContext: join(repo, 'pds-context.json'),
     });
   });
 
@@ -51,12 +59,15 @@ describe('findWorkspaceMarkers', () => {
     touch(join(repo, 'pds.json'));
     touch(join(sub, '.smalltalk.ston'));
     touch(join(sub, 'pds.json'));
+    touch(join(repo, 'pds-context.json'));
+    touch(join(sub, 'pds-context.json'));
     const markers = findWorkspaceMarkers(sub);
     assert.deepEqual(markers.stonPaths, [
       join(sub, '.smalltalk.ston'),
       join(repo, '.smalltalk.ston'),
     ]);
     assert.equal(markers.pdsJson, join(sub, 'pds.json'));
+    assert.equal(markers.pdsContext, join(sub, 'pds-context.json'));
     assert.equal(markers.searchRoot, repo);
   });
 
@@ -65,8 +76,10 @@ describe('findWorkspaceMarkers', () => {
     mkdirSync(join(repo, '.git'));
     mkdirSync(join(repo, '.smalltalk.ston'));
     mkdirSync(join(repo, 'pds.json'));
+    mkdirSync(join(repo, 'pds-context.json'));
     assert.deepEqual(findWorkspaceMarkers(repo).stonPaths, []);
     assert.equal(findWorkspaceMarkers(repo).pdsJson, null);
+    assert.equal(findWorkspaceMarkers(repo).pdsContext, null);
   });
 
   it('walks to the filesystem root outside a git repo', () => {
@@ -85,7 +98,15 @@ describe('findWorkspaceMarkers', () => {
 
 describe('workspacePromptParagraph', () => {
   it('returns null when no markers were found', () => {
-    assert.equal(workspacePromptParagraph({ searchRoot: '/r', stonPaths: [], pdsJson: null }), null);
+    assert.equal(
+      workspacePromptParagraph({
+        searchRoot: '/r',
+        stonPaths: [],
+        pdsJson: null,
+        pdsContext: null,
+      }),
+      null,
+    );
   });
 
   it('mentions the single .ston and pds.json with absolute paths', () => {
@@ -93,6 +114,7 @@ describe('workspacePromptParagraph', () => {
       searchRoot: '/r',
       stonPaths: ['/r/.smalltalk.ston'],
       pdsJson: '/r/pds.json',
+      pdsContext: null,
     };
     const text = workspacePromptParagraph(markers)!;
     assert.match(text, /\/r\/\.smalltalk\.ston/);
@@ -106,6 +128,7 @@ describe('workspacePromptParagraph', () => {
       searchRoot: '/r',
       stonPaths: ['/r/a/.smalltalk.ston', '/r/.smalltalk.ston'],
       pdsJson: null,
+      pdsContext: null,
     })!;
     assert.match(text, /\/r\/a\/\.smalltalk\.ston/);
     assert.match(text, /\/r\/\.smalltalk\.ston/);

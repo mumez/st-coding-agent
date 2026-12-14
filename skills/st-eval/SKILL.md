@@ -3,8 +3,8 @@ allowed-tools: mcp__smalltalk-interop__eval
 description: Smalltalk code evaluator for Pharo or Squeak via MCP. Use when executing Smalltalk expressions, verifying object state or intermediate values, debugging code incrementally, checking the Smalltalk image connection, or running quick experiments.
 metadata:
     github-path: skills/st-eval
-    github-pinned: v2.4.1
-    github-ref: refs/tags/v2.4.1
+    github-pinned: v2.4.3
+    github-ref: refs/tags/v2.4.3
     github-repo: https://github.com/mumez/smalltalk-dev-plugin
     github-tree-sha: be102251da8bcfdc1b221976369bc6e32224cee1
 name: st-eval

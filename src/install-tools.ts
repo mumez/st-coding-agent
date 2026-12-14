@@ -5,7 +5,7 @@ import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 import { defaultToolHome, isToolHome, type ToolHomeSpec } from './homes.js';
 import { truncateOutput } from './output.js';
 import { widgetProgressSink, withProgress } from './progress.js';
-import { runCommand, type RunFn } from './run-command.js';
+import { type RunFn, runCommand } from './run-command.js';
 import { commandMessageOptions } from './tool-command.js';
 
 export const CLONE_TIMEOUT_MS = 600_000;
@@ -74,7 +74,11 @@ export async function installTool(deps: InstallDeps): Promise<InstallResult> {
   if (fs.exists(target) && !fs.isEmptyDir(target)) {
     const refusal = `${target} exists but is not a ${spec.label} checkout (no ${spec.marker}).`;
     if (!deps.confirm) {
-      return { ok: false, home: null, message: `${refusal} Move it away, then run /${spec.installCommand} again.` };
+      return {
+        ok: false,
+        home: null,
+        message: `${refusal} Move it away, then run /${spec.installCommand} again.`,
+      };
     }
     const backup = `${target}.bak-${timestamp((deps.now ?? (() => new Date()))())}`;
     const approved = await deps.confirm(

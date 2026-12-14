@@ -1,12 +1,24 @@
 #!/usr/bin/env bash
 # Copy pinned skills into ./skills with `gh skill` (tag pins).
+# The pins are defined in skill-pins.env at the repository root.
 # Usage: scripts/sync-skills.sh [--force]
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SKILLS_DIR="$ROOT/skills"
 LOCK_FILE="$ROOT/skills.lock"
+PINS_FILE="$ROOT/skill-pins.env"
 FORCE=0
+
+SMALLTALK_DEV_PLUGIN_REPO="mumez/smalltalk-dev-plugin"
+PDS_SKILL_REPO="mumez/pharo-dev-spaces"
+PDS_SKILL_NAME="pharo-dev-spaces"
+
+# Pins: SMALLTALK_DEV_PLUGIN_PIN, PDS_SKILL_PIN
+# shellcheck source=../skill-pins.env
+source "$PINS_FILE"
+: "${SMALLTALK_DEV_PLUGIN_PIN:?SMALLTALK_DEV_PLUGIN_PIN is not set in $PINS_FILE}"
+: "${PDS_SKILL_PIN:?PDS_SKILL_PIN is not set in $PINS_FILE}"
 
 for arg in "$@"; do
   case "$arg" in
@@ -33,13 +45,6 @@ if ! gh skill install --help >/dev/null 2>&1; then
   exit 1
 fi
 
-# Pins — bump deliberately, then re-run with --force.
-PLUGIN_REPO="mumez/smalltalk-dev-plugin"
-PLUGIN_PIN="v2.4.1"
-PDS_REPO="mumez/pharo-dev-spaces"
-PDS_PIN="v1.3.1"
-PDS_SKILL="pharo-dev-spaces"
-
 export GH_PAGER=cat
 export PAGER=cat
 
@@ -50,13 +55,13 @@ if [[ "$FORCE" -eq 1 ]]; then
   install_flags+=(--force)
 fi
 
-echo "Syncing $PLUGIN_REPO@$PLUGIN_PIN (all skills) → $SKILLS_DIR"
-gh skill install "$PLUGIN_REPO" --all --pin "$PLUGIN_PIN" "${install_flags[@]}"
+echo "Syncing $SMALLTALK_DEV_PLUGIN_REPO@$SMALLTALK_DEV_PLUGIN_PIN (all skills) → $SKILLS_DIR"
+gh skill install "$SMALLTALK_DEV_PLUGIN_REPO" --all --pin "$SMALLTALK_DEV_PLUGIN_PIN" "${install_flags[@]}"
 
-echo "Syncing $PDS_REPO@$PDS_PIN ($PDS_SKILL) → $SKILLS_DIR"
-gh skill install "$PDS_REPO" "$PDS_SKILL" --pin "$PDS_PIN" "${install_flags[@]}"
+echo "Syncing $PDS_SKILL_REPO@$PDS_SKILL_PIN ($PDS_SKILL_NAME) → $SKILLS_DIR"
+gh skill install "$PDS_SKILL_REPO" "$PDS_SKILL_NAME" --pin "$PDS_SKILL_PIN" "${install_flags[@]}"
 
-python3 - "$SKILLS_DIR" "$LOCK_FILE" "$PLUGIN_REPO" "$PLUGIN_PIN" "$PDS_REPO" "$PDS_PIN" <<'PY'
+python3 - "$SKILLS_DIR" "$LOCK_FILE" "$SMALLTALK_DEV_PLUGIN_REPO" "$SMALLTALK_DEV_PLUGIN_PIN" "$PDS_SKILL_REPO" "$PDS_SKILL_PIN" <<'PY'
 import json, re, sys
 from pathlib import Path
 

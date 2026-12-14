@@ -14,9 +14,7 @@ export type ToolHomeSpec = {
   installCommand: string;
 };
 
-export type HomeResolution =
-  | { home: string; source: 'env' | 'default' }
-  | { problem: string };
+export type HomeResolution = { home: string; source: 'env' | 'default' } | { problem: string };
 
 export function defaultToolHome(spec: ToolHomeSpec, userHome: string): string {
   return join(stDir(userHome), spec.dirName);

@@ -3,31 +3,57 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { PDS_REPO, PLUGIN_REPO } from './skills-update/lock.js';
+import { readSkillPins } from './test-support/skill-pins.js';
 
 const packageRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 
 type SkillsLock = {
   sources: Array<{ repository: string; pin: string; skills: string[] }>;
-  skills: Array<{ name: string; path: string; 'github-pinned'?: string }>;
+  skills: Array<{ name: string; path: string; 'github-repo'?: string; 'github-pinned'?: string }>;
 };
 
 describe('skills.lock', () => {
-  const lock = JSON.parse(
-    readFileSync(join(packageRoot, 'skills.lock'), 'utf8'),
-  ) as SkillsLock;
+  const lock = JSON.parse(readFileSync(join(packageRoot, 'skills.lock'), 'utf8')) as SkillsLock;
 
-  it('pins smalltalk-dev-plugin and pharo-dev-spaces by tag', () => {
+  it('lists smalltalk-dev-plugin and pharo-dev-spaces with the tag pins of skill-pins.env', () => {
+    const { pluginPin, pdsPin } = readSkillPins(packageRoot);
+    const pins = new Map([
+      [PLUGIN_REPO, pluginPin],
+      [PDS_REPO, pdsPin],
+    ]);
     assert.deepEqual(
-      lock.sources.map((source) => [source.repository, source.pin]),
-      [
-        ['mumez/smalltalk-dev-plugin', 'v2.4.1'],
-        ['mumez/pharo-dev-spaces', 'v1.3.1'],
-      ],
+      lock.sources.map((source) => source.repository),
+      [PLUGIN_REPO, PDS_REPO],
     );
+    for (const source of lock.sources) {
+      assert.match(source.pin, /^v\d+\.\d+\.\d+$/, `${source.repository} is not pinned by tag`);
+      assert.equal(
+        source.pin,
+        pins.get(source.repository),
+        `${source.repository} pin differs from skill-pins.env`,
+      );
+    }
   });
 
-  it('lists fifteen skill directories that each contain SKILL.md', () => {
-    assert.equal(lock.skills.length, 15);
+  it('pins every skill at its source tag', () => {
+    for (const source of lock.sources) {
+      const skills = lock.skills.filter(
+        (skill) => skill['github-repo'] === `https://github.com/${source.repository}`,
+      );
+      assert.deepEqual(skills.map((skill) => skill.name).sort(), [...source.skills].sort());
+      for (const skill of skills) {
+        assert.equal(
+          skill['github-pinned'],
+          source.pin,
+          `${skill.name} is not pinned at ${source.pin}`,
+        );
+      }
+    }
+  });
+
+  it('points every skill at a directory that contains SKILL.md', () => {
+    assert.ok(lock.skills.length > 0);
     for (const skill of lock.skills) {
       const skillMd = join(packageRoot, skill.path, 'SKILL.md');
       assert.ok(existsSync(skillMd), `missing ${skillMd}`);

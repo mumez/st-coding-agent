@@ -2,8 +2,8 @@
 description: Class and method usage analyzer for Smalltalk (Pharo/Squeak). Provides expertise in understanding class responsibilities through class comments (get_class_comment), discovering usage patterns via references (search_references_to_class), finding example methods (exampleXXX patterns), analyzing method usage in context (search_references with polymorphism handling), generating package overviews (list_classes with comment analysis), and resolving ambiguous names (search_classes_like, search_methods_like). Use when understanding what a class does, finding usage examples for classes or methods, discovering how to use an API, analyzing package structure and purpose, resolving unclear class or method names, or learning usage patterns from real-world code.
 metadata:
     github-path: skills/smalltalk-usage-finder
-    github-pinned: v2.4.1
-    github-ref: refs/tags/v2.4.1
+    github-pinned: v2.4.3
+    github-ref: refs/tags/v2.4.3
     github-repo: https://github.com/mumez/smalltalk-dev-plugin
     github-tree-sha: 807e260d40b165a6c20030e34dac7833432b4f83
 name: smalltalk-usage-finder

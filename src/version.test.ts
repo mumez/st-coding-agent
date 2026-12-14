@@ -51,7 +51,10 @@ describe('formatVersion', () => {
 
 describe('readPackageVersion', () => {
   it('reads the version field', () => {
-    assert.equal(readPackageVersion('/pkg/package.json', () => '{"version":"1.2.3"}'), '1.2.3');
+    assert.equal(
+      readPackageVersion('/pkg/package.json', () => '{"version":"1.2.3"}'),
+      '1.2.3',
+    );
   });
 
   it('falls back to ? when the file is unreadable, invalid, or has no version', () => {
@@ -61,7 +64,13 @@ describe('readPackageVersion', () => {
       }),
       '?',
     );
-    assert.equal(readPackageVersion('/pkg/package.json', () => 'not json'), '?');
-    assert.equal(readPackageVersion('/pkg/package.json', () => '{}'), '?');
+    assert.equal(
+      readPackageVersion('/pkg/package.json', () => 'not json'),
+      '?',
+    );
+    assert.equal(
+      readPackageVersion('/pkg/package.json', () => '{}'),
+      '?',
+    );
   });
 });

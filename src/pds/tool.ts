@@ -12,7 +12,11 @@ export const BLOCKED_ARGS: ReadonlySet<string> = new Set([
   'agy',
   '--force',
 ]);
-const LONG_COMMANDS: ReadonlySet<string> = new Set(['setup-plain', 'prepare-dev-base', 'build-snapshot']);
+const LONG_COMMANDS: ReadonlySet<string> = new Set([
+  'setup-plain',
+  'prepare-dev-base',
+  'build-snapshot',
+]);
 export const MIN_SLOT = 1;
 export const MAX_SLOT = 5;
 export const INTEROP_SERVER = 'smalltalk-interop';
@@ -190,7 +194,8 @@ function readStatus(stdout: string): { port: number } | { error: string } {
   }
   const status = value as { running?: unknown; port?: unknown };
   if (status.running !== true) return { error: 'the slot is not running' };
-  if (!Number.isInteger(status.port)) return { error: 'port is missing or is not a finite integer' };
+  if (!Number.isInteger(status.port))
+    return { error: 'port is missing or is not a finite integer' };
   return { port: status.port as number };
 }
 

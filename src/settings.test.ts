@@ -56,7 +56,10 @@ describe('resolveSmalltalkCiImage', () => {
 
   it('prefers ST_SMALLTALK_CI_IMAGE over settings', () => {
     assert.equal(
-      resolveSmalltalkCiImage({ ST_SMALLTALK_CI_IMAGE: 'Squeak64-6.0' }, { smalltalkCiImage: 'Pharo64-13' }),
+      resolveSmalltalkCiImage(
+        { ST_SMALLTALK_CI_IMAGE: 'Squeak64-6.0' },
+        { smalltalkCiImage: 'Pharo64-13' },
+      ),
       'Squeak64-6.0',
     );
   });

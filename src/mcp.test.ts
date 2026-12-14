@@ -22,10 +22,7 @@ describe('resolveEnvValue', () => {
   });
 
   it('substitutes set env values', () => {
-    assert.equal(
-      resolveEnvValue('${SIS_PORT:-8086}', { SIS_PORT: '9090' }),
-      '9090',
-    );
+    assert.equal(resolveEnvValue('${SIS_PORT:-8086}', { SIS_PORT: '9090' }), '9090');
   });
 
   it('uses fallback when env is missing or empty', () => {
@@ -47,13 +44,10 @@ describe('resolveEnvValue', () => {
 
 describe('resolveEnv', () => {
   it('resolves every entry', () => {
-    assert.deepEqual(
-      resolveEnv(
-        { SIS_PORT: '${SIS_PORT:-8086}', FLAG: 'x' },
-        { SIS_PORT: '1' },
-      ),
-      { SIS_PORT: '1', FLAG: 'x' },
-    );
+    assert.deepEqual(resolveEnv({ SIS_PORT: '${SIS_PORT:-8086}', FLAG: 'x' }, { SIS_PORT: '1' }), {
+      SIS_PORT: '1',
+      FLAG: 'x',
+    });
   });
 });
 
@@ -97,10 +91,10 @@ describe('toMcpServerConfig', () => {
   });
 
   it('omits env when the entry has none', () => {
-    assert.deepEqual(
-      toMcpServerConfig({ command: 'uvx', args: ['a'] }, {}),
-      { command: 'uvx', args: ['a'] },
-    );
+    assert.deepEqual(toMcpServerConfig({ command: 'uvx', args: ['a'] }, {}), {
+      command: 'uvx',
+      args: ['a'],
+    });
   });
 });
 
@@ -121,10 +115,7 @@ describe('appendStSystemPrompt', () => {
 describe('shipped mcp/.mcp.json', () => {
   it('declares interop and validator servers', () => {
     const servers = loadMcpServers(join(packageRoot, 'mcp/.mcp.json'));
-    assert.deepEqual(Object.keys(servers).sort(), [
-      'smalltalk-interop',
-      'smalltalk-validator',
-    ]);
+    assert.deepEqual(Object.keys(servers).sort(), ['smalltalk-interop', 'smalltalk-validator']);
   });
 });
 

@@ -1,4 +1,4 @@
-import { isProblem, splitCommandLine, type Problem } from '../slash-commands.js';
+import { isProblem, type Problem, splitCommandLine } from '../slash-commands.js';
 
 export const SMALLTALK_CI_COMMAND_USAGE =
   'Usage: /smalltalkci [-s <image name>] [<absolute .ston path>], for example /smalltalkci -s Pharo64-14 /abs/path/.smalltalk.ston';

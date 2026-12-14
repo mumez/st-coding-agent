@@ -1,5 +1,10 @@
 import type { ExtensionAPI, ExtensionContext } from '@earendil-works/pi-coding-agent';
-import { widgetProgressSink, withProgress, type ProgressSink, type ProgressTimers } from './progress.js';
+import {
+  type ProgressSink,
+  type ProgressTimers,
+  widgetProgressSink,
+  withProgress,
+} from './progress.js';
 import { isProblem, type Problem } from './slash-commands.js';
 
 export type ToolCommandResult = {

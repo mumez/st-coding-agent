@@ -23,9 +23,9 @@ export function buildPiArgv(
   const piArgs = ['-e', packageRoot];
   if (welcomeExtension !== undefined) piArgs.push('-e', welcomeExtension);
   if (
-    userArgs.includes('--st-doctor')
-    && !userArgs.includes('--print')
-    && !userArgs.includes('-p')
+    userArgs.includes('--st-doctor') &&
+    !userArgs.includes('--print') &&
+    !userArgs.includes('-p')
   ) {
     piArgs.push('--print');
   }

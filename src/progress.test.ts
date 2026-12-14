@@ -2,13 +2,13 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   formatElapsed,
+  PROGRESS_INTERVAL_MS,
   PROGRESS_WIDGET_KEY,
+  type ProgressTimers,
+  progressText,
   toolUpdateProgressSink,
   widgetProgressSink,
-  PROGRESS_INTERVAL_MS,
-  progressText,
   withProgress,
-  type ProgressTimers,
 } from './progress.js';
 
 function fakeTimers() {
@@ -67,7 +67,12 @@ describe('withProgress', () => {
     const t = fakeTimers();
     const shown: (string | undefined)[] = [];
     const task = deferred<string>();
-    const running = withProgress((text) => shown.push(text), 'pds list-slots', () => task.promise, t.timers);
+    const running = withProgress(
+      (text) => shown.push(text),
+      'pds list-slots',
+      () => task.promise,
+      t.timers,
+    );
     assert.deepEqual(shown, []);
     assert.equal(t.intervalMs(), PROGRESS_INTERVAL_MS);
     t.tick();
@@ -82,7 +87,12 @@ describe('withProgress', () => {
     const t = fakeTimers();
     const shown: (string | undefined)[] = [];
     const task = deferred<string>();
-    const running = withProgress((text) => shown.push(text), 'x', () => task.promise, t.timers);
+    const running = withProgress(
+      (text) => shown.push(text),
+      'x',
+      () => task.promise,
+      t.timers,
+    );
     t.tick();
     task.reject(new Error('boom'));
     await assert.rejects(running, /boom/);
@@ -100,7 +110,9 @@ describe('withProgress', () => {
 describe('progress sinks', () => {
   it('draw a widget line only in the TUI', () => {
     const widgets: [string, string[] | undefined][] = [];
-    const ui = { setWidget: (key: string, content: string[] | undefined) => widgets.push([key, content]) };
+    const ui = {
+      setWidget: (key: string, content: string[] | undefined) => widgets.push([key, content]),
+    };
     assert.equal(widgetProgressSink({ mode: 'rpc', ui }), undefined);
     assert.equal(widgetProgressSink({ mode: 'print', ui }), undefined);
     const sink = widgetProgressSink({ mode: 'tui', ui })!;

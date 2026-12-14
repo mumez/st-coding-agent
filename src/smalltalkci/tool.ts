@@ -107,7 +107,8 @@ export function completeSmalltalkCiArgs(
     });
     if (bad) {
       return {
-        problem: 'args must include -s or --smalltalk followed by a smalltalkCI image name such as Pharo64-14.',
+        problem:
+          'args must include -s or --smalltalk followed by a smalltalkCI image name such as Pharo64-14.',
       };
     }
   }

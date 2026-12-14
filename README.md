@@ -7,7 +7,7 @@ You get the following without adding MCP servers or plugins yourself:
 - **Skills**: copies of the [smalltalk-dev-plugin](https://github.com/mumez/smalltalk-dev-plugin) skills (Tonel editing, import/export, lint, test, debugging, …) and the [pharo-dev-spaces](https://github.com/mumez/pharo-dev-spaces) skill, each pinned to a release tag.
 - **MCP servers**: [smalltalk-interop](https://github.com/mumez/smalltalk-interop-mcp-server) (talks to a running image) and [smalltalk-validator](https://github.com/mumez/smalltalk-validator-mcp-server) (Tonel syntax and lint).
 - **Tools and commands**: `pds` for [pharo-dev-spaces](https://github.com/mumez/pharo-dev-spaces) slots and `smalltalkci` for [smalltalkCI](https://github.com/hpi-swa/smalltalkCI) runs. The model can call both as tools, and you can run them yourself as `/pds` and `/smalltalkci`.
-- **Workspace awareness**: st detects `pds.json` and `.smalltalk.ston`, and shows the bound pds slot in the footer as `[slotN]`.
+- **Workspace awareness**: st detects `pds.json`, `pds-context.json`, and `.smalltalk.ston`, and shows the bound pds slot in the footer as `[slotN]`.
 
 Release notes: [CHANGES.md](./CHANGES.md).
 
@@ -91,7 +91,7 @@ pi-acp does not pass `--model`, so the model comes from your Pi settings (`~/.pi
 
 #### Slash commands over ACP
 
-- The client's command list shows only pi-acp built-ins, file-based prompts, and `skill:*` commands. pi-acp does not list extension commands, so `/pds`, `/smalltalkci`, `/install-pds`, and `/install-smalltalkci` do not appear there.
+- The client's command list shows only pi-acp built-ins, file-based prompts, and `skill:*` commands. pi-acp does not list extension commands, so `/pds`, `/smalltalkci`, `/install-pds`, `/install-smalltalkci`, and `/update-st-skills` do not appear there.
 - You can still type them. Over ACP (Pi RPC mode), st adds the command result to the session and starts a model turn that reads the result and replies; without that turn the ACP prompt would never finish. Each such command therefore costs one model call. In the terminal `st`, they run without the model.
 - Natural-language requests ("which pds slots are running?", "run smalltalkCI") use the `pds` / `smalltalkci` tools and behave the same in both.
 - The progress line, the `[slotN]` footer, and the welcome header appear only in the terminal.
@@ -115,7 +115,7 @@ If you installed st with `pi install`, use `pi -p --st-version`. `pi --version` 
 | `mcpServers` | Registered MCP servers (`smalltalk-interop`, `smalltalk-validator`) |
 | `tools` | st tools (`pds`, `smalltalkci`) |
 | `homes.pds`, `homes.smalltalkCI` | Resolved checkout and its source (`env` or `default`), or `home: null` with a `problem` telling you how to install it |
-| `markers` | Workspace search root, every `.smalltalk.ston` found (nearest first), and the nearest `pds.json` |
+| `markers` | Workspace search root, every `.smalltalk.ston` found (nearest first), the nearest `pds.json`, and the nearest `pds-context.json` |
 | `smalltalkCiImage` | Image smalltalkCI uses when `-s` is omitted |
 
 The doctor does not connect to the MCP servers or run the tools, so a missing `uv` or a stopped image does not show up here.
@@ -135,7 +135,7 @@ The install commands shallow-clone the upstream repository into `~/.st/…`. If 
 
 | Command | Behavior |
 |---|---|
-| `/pds <args…> [--connect-slot N]` | Run `pds` without the model. With `--connect-slot N`, st waits for that slot's SIS port and points `smalltalk-interop` at it, and the footer shows `[slotN]`. |
+| `/pds <args…> [--connect-slot N]` | Run `pds` without the model. With `--connect-slot N`, st waits for that slot's SIS port and points `smalltalk-interop` at it, and the footer shows `[slotN]`. With a [default slot](#default-slot-pds-contextjson), `/pds up`, `/pds gui`, `/pds down`, `/pds status`, and `/pds reset` act on that slot; `up` and `gui` also connect to it. |
 | `/smalltalkci [-s <image>] [<path/.smalltalk.ston>]` | Run smalltalkCI. Without a path, st uses the workspace's `.smalltalk.ston` if exactly one was found. |
 | `/install-pds`, `/install-smalltalkci` | Clone the tool into `~/.st`. |
 
@@ -144,6 +144,7 @@ Examples:
 ```text
 /pds list-slots
 /pds slot 1 up --connect-slot 1
+/pds up            # with a default slot N: /pds slot N up --connect-slot N
 /smalltalkci
 /smalltalkci -s Pharo64-13 /abs/path/to/.smalltalk.ston
 ```
@@ -177,16 +178,27 @@ When `-s` is omitted, the image is the first of:
 
 ### Workspace markers
 
-At the start of each agent turn, st walks from the current directory up to the git root (or to the filesystem root outside a git repository). It collects every `.smalltalk.ston` and the nearest `pds.json`, and adds their absolute paths to the system prompt. st never starts slots or runs smalltalkCI on its own.
+At the start of each agent turn, st walks from the current directory up to the git root (or to the filesystem root outside a git repository). It collects every `.smalltalk.ston` and the nearest `pds.json`, and adds their absolute paths to the system prompt. st never starts slots or runs smalltalkCI on its own; the only exception is the startup question below, which you answer.
+
+### Default slot (`pds-context.json`)
+
+`pds slot N <agent>` writes `pds-context.json` into the agent's workdir, recording the slot and its SIS port. When st starts in a directory whose nearest `pds-context.json` (searched up to the git root) is valid, st runs `pds slot N status` and compares the port with the file's `sisPort`:
+
+- **Ports differ, or the status check fails**: the file probably comes from another pds root. st ignores it, warns in the TUI, and notes it in the system prompt.
+- **Slot running**: st connects `smalltalk-interop` to it without asking and shows `[slotN]`.
+- **Slot stopped**: in the TUI, st asks `up`, `gui`, or `no`. `up` and `gui` start the slot and connect to it. `no` only points `smalltalk-interop` at the slot's SIS port. A slot without an image is not offered; create it with `/pds reset`.
+- **pharo-dev-spaces not installed**: st points `smalltalk-interop` at the file's `sisPort` and suggests `/install-pds` in the TUI.
+
+Outside the TUI (RPC, ACP, print), st never asks and never starts a slot. It connects to a running slot and otherwise points `smalltalk-interop` at the slot's SIS port. Unless the file was ignored, its slot becomes the session's default slot: the system prompt names it, and `/pds` accepts the shorthands above. The `pds` model tool still takes explicit slot numbers.
 
 ## Skills
 
-The `skills/` directory holds copies of upstream skills, each pinned to a release tag recorded in [`skills.lock`](./skills.lock). Current pins:
+The `skills/` directory holds copies of upstream skills, each pinned to a release tag recorded in [`skills.lock`](./skills.lock). 
 
-- `mumez/smalltalk-dev-plugin@v2.4.1`
-- `mumez/pharo-dev-spaces@v1.3.1` (`pharo-dev-spaces` skill)
+- `mumez/smalltalk-dev-plugin`
+- `mumez/pharo-dev-spaces` (`pharo-dev-spaces` skill)
 
-st does not update skills at runtime. To use a newer upstream skill before the next st release, install it into your own Pi skill directory.
+`/update-st-skills [--force]` replaces those copies with the latest GitHub release tags. It installs every skill from `mumez/smalltalk-dev-plugin` and only the `pharo-dev-spaces` skill from `mumez/pharo-dev-spaces`, then rewrites `skills.lock`. In the TUI it shows the current tag and the new tag and asks before replacing anything. Without a UI (RPC or ACP) it proceeds. `--force` re-fetches even when both pins already match the latest tags. GitHub CLI is required, including `gh skill`; if `gh` is missing, the command tells you to install it from https://cli.github.com and changes nothing. A development checkout — a package directory that contains `.git` — is refused; update that tree with `npm run sync-skills`. This is a slash command only, not a model tool. After a successful update, restart the session or run `/reload` before the new skills take effect. Reinstalling st puts the package's original `skills/` back, so a runtime update does not survive a reinstall.
 
 ## Development
 
@@ -200,7 +212,7 @@ node dist/cli.js --version
 
 `npm run smoke` (`scripts/drive-doctor.mjs`) runs `st --st-doctor` with a temporary `HOME`, Pi agent directory, and workspace, then checks every report field. It fails if the real `~/.pi` changes during the run. To check an installed package instead of the repo build, pass `--cli <prefix>/lib/node_modules/@mumez/st/dist/cli.js`. Add `--keep` to keep the sandbox for inspection.
 
-Refresh the pinned skills (requires `gh` with `gh skill`):
+Refresh the pinned skills (requires `gh` with `gh skill`). The release tags are set in [`skill-pins.env`](./skill-pins.env) (`SMALLTALK_DEV_PLUGIN_PIN`, `PDS_SKILL_PIN`); bump a tag there, then run:
 
 ```bash
 npm run sync-skills

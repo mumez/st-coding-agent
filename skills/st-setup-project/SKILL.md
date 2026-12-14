@@ -3,8 +3,8 @@ allowed-tools: Bash AskUserQuestion Read
 description: Smalltalk (Pharo/Squeak) project boilerplate creator. Use when the user asks to create a new Pharo/Smalltalk project from scratch, when project structure is missing (no src/ directory or .project file), when the user wants to start a new Smalltalk development project, or when setting up BaselineOf, Core, and Tests package structure.
 metadata:
     github-path: skills/st-setup-project
-    github-pinned: v2.4.1
-    github-ref: refs/tags/v2.4.1
+    github-pinned: v2.4.3
+    github-ref: refs/tags/v2.4.3
     github-repo: https://github.com/mumez/smalltalk-dev-plugin
     github-tree-sha: 791ea0dd5890bfb393389387d87ebfd6b3ef5ecf
 name: st-setup-project

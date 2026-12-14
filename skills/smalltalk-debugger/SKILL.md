@@ -2,10 +2,10 @@
 description: Systematic debugging guide for Smalltalk (Pharo/Squeak) development. Provides expertise in error diagnosis (MessageNotUnderstood, KeyNotFound, SubscriptOutOfBounds, AssertionFailure), incremental code execution with eval tool, intermediate value inspection, error handling patterns (`on:do:` blocks), stack trace analysis, UI debugger window detection (read_screen for hung operations), Transcript logging (crShow:,
 metadata:
     github-path: skills/smalltalk-debugger
-    github-pinned: v2.4.1
-    github-ref: refs/tags/v2.4.1
+    github-pinned: v2.4.3
+    github-ref: refs/tags/v2.4.3
     github-repo: https://github.com/mumez/smalltalk-dev-plugin
-    github-tree-sha: aa1f852b1f01b61970dd7d578018624d1bb67ac3
+    github-tree-sha: 7ec73727789fc9476ddacd6e24f95ef6ed4ee23c
 name: smalltalk-debugger
 ---
 # Smalltalk Debugger
@@ -89,7 +89,9 @@ If `read_screen` responds, inspect the output for debugger windows (see "Detecti
 
 ### Step 3: Process Hang — Ask User to Restart
 
-If `read_screen` itself times out, **the Smalltalk image has hung at the process level**. MCP tools cannot recover from this state.
+If `read_screen` itself times out, first rule out a connection to the wrong image: if no smalltalk-interop call has succeeded since the session started, or the user says the image runs on another port (e.g. a pharo-dev-spaces slot), the MCP server is probably pointed at the wrong port, not at a hung image. Switch with `reset_connection` (see the `st-init` skill, "Switching to Another Image or Port") and retry.
+
+Otherwise, **the Smalltalk image has hung at the process level**. MCP tools cannot recover from this state.
 
 Ask the user to:
 1. Kill the Pharo/Squeak process (or Docker container) and restart it

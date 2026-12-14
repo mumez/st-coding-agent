@@ -11,8 +11,7 @@ export const ST_TOOL_NAMES = ['pds', 'smalltalkci'] as const;
 type CommandLike = { name: string; source: string; sourceInfo?: { path?: string } };
 
 export type DoctorHome =
-  | { home: string; source: 'env' | 'default' }
-  | { home: null; problem: string };
+  { home: string; source: 'env' | 'default' } | { home: null; problem: string };
 
 export type DoctorReport = {
   version: string;
@@ -20,7 +19,12 @@ export type DoctorReport = {
   mcpServers: string[];
   tools: string[];
   homes: { pds: DoctorHome; smalltalkCI: DoctorHome };
-  markers: { searchRoot: string; stonPaths: string[]; pdsJson: string | null };
+  markers: {
+    searchRoot: string;
+    stonPaths: string[];
+    pdsJson: string | null;
+    pdsContext: string | null;
+  };
   smalltalkCiImage: string;
 };
 
@@ -40,7 +44,10 @@ export type DoctorInputs = {
 export function packageSkillNames(commands: CommandLike[], packageRoot: string): string[] {
   const skillsDir = join(packageRoot, 'skills') + sep;
   return commands
-    .filter((command) => command.source === 'skill' && (command.sourceInfo?.path ?? '').startsWith(skillsDir))
+    .filter(
+      (command) =>
+        command.source === 'skill' && (command.sourceInfo?.path ?? '').startsWith(skillsDir),
+    )
     .map((command) => command.name.replace(/^skill:\s*/, ''))
     .sort();
 }
@@ -64,6 +71,7 @@ export function buildDoctorReport(inputs: DoctorInputs): DoctorReport {
       searchRoot: inputs.markers.searchRoot,
       stonPaths: inputs.markers.stonPaths,
       pdsJson: inputs.markers.pdsJson,
+      pdsContext: inputs.markers.pdsContext,
     },
     smalltalkCiImage: inputs.smalltalkCiImage,
   };
@@ -73,6 +81,9 @@ export function buildDoctorReport(inputs: DoctorInputs): DoctorReport {
  * Write the report as one JSON line to fd 1. Outside interactive mode Pi redirects
  * `process.stdout.write` to stderr, but fd 1 stays the real stdout.
  */
-export function writeDoctorReport(report: DoctorReport, write: (fd: number, text: string) => void = writeSync): void {
+export function writeDoctorReport(
+  report: DoctorReport,
+  write: (fd: number, text: string) => void = writeSync,
+): void {
   write(1, `${JSON.stringify(report)}\n`);
 }

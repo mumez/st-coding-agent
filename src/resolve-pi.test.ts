@@ -49,7 +49,13 @@ describe('buildPiArgv', () => {
   }
 
   it('still loads the package when a subcommand name is not the first argument', () => {
-    assert.deepEqual(buildPiArgv('/pkg', ['--model', 'x', 'list']), ['-e', '/pkg', '--model', 'x', 'list']);
+    assert.deepEqual(buildPiArgv('/pkg', ['--model', 'x', 'list']), [
+      '-e',
+      '/pkg',
+      '--model',
+      'x',
+      'list',
+    ]);
     assert.deepEqual(buildPiArgv('/pkg', ['--', 'list']), ['-e', '/pkg', '--', 'list']);
   });
 });
@@ -61,10 +67,7 @@ describe('resolvePiCliPath', () => {
       resolvePaths: () => [],
       existsSync: () => false,
     });
-    assert.equal(
-      cli,
-      '/node_modules/@earendil-works/pi-coding-agent/dist/bundle/cli.js',
-    );
+    assert.equal(cli, '/node_modules/@earendil-works/pi-coding-agent/dist/bundle/cli.js');
   });
 
   it('falls back to resolve.paths when package.json is not exported', () => {
@@ -75,13 +78,9 @@ describe('resolvePiCliPath', () => {
         throw error;
       },
       resolvePaths: () => ['/a', '/b'],
-      existsSync: (path) =>
-        path === '/b/@earendil-works/pi-coding-agent/package.json',
+      existsSync: (path) => path === '/b/@earendil-works/pi-coding-agent/package.json',
     });
-    assert.equal(
-      cli,
-      '/b/@earendil-works/pi-coding-agent/dist/bundle/cli.js',
-    );
+    assert.equal(cli, '/b/@earendil-works/pi-coding-agent/dist/bundle/cli.js');
   });
 
   it('rethrows unexpected resolve errors', () => {

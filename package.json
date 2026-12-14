@@ -1,6 +1,6 @@
 {
   "name": "@mumez/st",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Battery-included Smalltalk coding agent built on Pi",
   "license": "MIT",
   "type": "module",
@@ -11,8 +11,10 @@
   "files": [
     "dist",
     "!dist/**/*.test.*",
+    "!dist/test-support",
     "src",
     "!src/**/*.test.ts",
+    "!src/test-support",
     "extensions",
     "mcp",
     "skills",
@@ -23,6 +25,9 @@
   "scripts": {
     "build": "tsc && node -e \"for (const f of ['dist/cli.js','dist/acp.js']) require('node:fs').chmodSync(f, 0o755)\"",
     "typecheck": "tsc --noEmit",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
+    "format": "biome format --write .",
     "test": "npm run build && node --test \"dist/**/*.test.js\"",
     "smoke": "npm run build && node scripts/drive-doctor.mjs",
     "sync-skills": "bash scripts/sync-skills.sh --force",
@@ -57,11 +62,12 @@
     "typebox": "*"
   },
   "devDependencies": {
-    "@earendil-works/pi-coding-agent": "^1.9.0",
+    "@biomejs/biome": "2.6.11",
+    "@earendil-works/pi-coding-agent": "^1.10.0",
     "@types/node": "^22.0.0",
-    "typescript": "^5.8.0"
+    "typescript": "^5.9.0"
   },
   "dependencies": {
-    "pi-acp": "^0.0.35"
+    "pi-acp": "^0.0.36"
   }
 }

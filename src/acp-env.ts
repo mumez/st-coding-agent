@@ -16,7 +16,10 @@ export function acpEnvironment(
 }
 
 /** pi-acp spawns the command without a shell, so it must be an executable file. */
-export function stCommandProblem(stCommand: string, isExecutable: (path: string) => boolean): string | null {
+export function stCommandProblem(
+  stCommand: string,
+  isExecutable: (path: string) => boolean,
+): string | null {
   if (isExecutable(stCommand)) return null;
   return `st-acp: ${stCommand} is missing or not executable. Reinstall @mumez/st, or run npm run build in a checkout.`;
 }
@@ -38,7 +41,9 @@ export function resolvePiAcpEntry(deps: ResolvePiAcpDeps): string {
         ? (bin as Record<string, unknown>)[PI_ACP_PACKAGE_NAME]
         : undefined;
   if (typeof relative !== 'string') {
-    throw new Error(`${PI_ACP_PACKAGE_NAME} at ${packageJsonPath} has no ${PI_ACP_PACKAGE_NAME} bin.`);
+    throw new Error(
+      `${PI_ACP_PACKAGE_NAME} at ${packageJsonPath} has no ${PI_ACP_PACKAGE_NAME} bin.`,
+    );
   }
   return join(dirname(packageJsonPath), relative);
 }

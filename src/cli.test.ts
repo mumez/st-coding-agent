@@ -12,7 +12,8 @@ const piRoot = join(packageRoot, 'node_modules/@earendil-works/pi-coding-agent')
 const home = mkdtempSync(join(tmpdir(), 'st-cli-test-'));
 
 function versionIn(packageDir: string): string {
-  return (JSON.parse(readFileSync(join(packageDir, 'package.json'), 'utf8')) as { version: string }).version;
+  return (JSON.parse(readFileSync(join(packageDir, 'package.json'), 'utf8')) as { version: string })
+    .version;
 }
 
 function runNode(script: string, args: string[]) {
@@ -37,7 +38,13 @@ function runSt(...args: string[]) {
 
 /** Bare Pi with this package as an extension, as after `pi install`. MCP servers are not started. */
 function runPi(...args: string[]) {
-  return runNode(join(piRoot, 'dist/bundle/cli.js'), ['-e', packageRoot, '--no-mcp', '--no-session', ...args]);
+  return runNode(join(piRoot, 'dist/bundle/cli.js'), [
+    '-e',
+    packageRoot,
+    '--no-mcp',
+    '--no-session',
+    ...args,
+  ]);
 }
 
 after(() => rmSync(home, { recursive: true, force: true }));

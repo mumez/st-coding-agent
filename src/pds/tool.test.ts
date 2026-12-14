@@ -1,15 +1,15 @@
 import assert from 'node:assert/strict';
-import { createServer, type AddressInfo } from 'node:net';
+import { type AddressInfo, createServer } from 'node:net';
 import test from 'node:test';
-import {
-  portOpen,
-  runPds,
-  type InteropBinding,
-  type PortOpenFn,
-  type RunPdsInput,
-} from './tool.js';
 import type { HomeResolution } from '../homes.js';
 import type { RunOptions, RunResult } from '../run-command.js';
+import {
+  type InteropBinding,
+  type PortOpenFn,
+  portOpen,
+  type RunPdsInput,
+  runPds,
+} from './tool.js';
 
 const home = '/opt/pharo-dev-spaces';
 
@@ -52,9 +52,10 @@ test('list-slots runs uv against the resolved home and does not register interop
   });
   const result = await runPds(input);
   assert.equal(result.isError, undefined);
-  assert.deepEqual(runs.map((call) => call.argv), [
-    ['uv', 'run', '--project', home, 'pds', 'list-slots'],
-  ]);
+  assert.deepEqual(
+    runs.map((call) => call.argv),
+    [['uv', 'run', '--project', home, 'pds', 'list-slots']],
+  );
   assert.equal(runs[0]!.options.timeoutMs, 120000);
   assert.equal(runs[0]!.options.signal, signal);
   assert.deepEqual(registrations, []);
@@ -87,18 +88,23 @@ test('connectSlot runs up, then status, and registers the SIS port', async () =>
   };
   const result = await runPds(input);
   assert.equal(result.isError, undefined);
-  assert.deepEqual(runs.map((call) => call.argv), [
-    ['uv', 'run', '--project', home, 'pds', 'slot', '1', 'up'],
-    ['uv', 'run', '--project', home, 'pds', 'slot', '1', 'status'],
-  ]);
+  assert.deepEqual(
+    runs.map((call) => call.argv),
+    [
+      ['uv', 'run', '--project', home, 'pds', 'slot', '1', 'up'],
+      ['uv', 'run', '--project', home, 'pds', 'slot', '1', 'status'],
+    ],
+  );
   assert.equal(runs[0]!.options.timeoutMs, 120000);
   assert.equal(runs[1]!.options.timeoutMs, 120000);
   assert.deepEqual(opened, [{ port: 8087, options: { timeoutMs: 120000, signal: undefined } }]);
-  assert.deepEqual(registrations, [{
-    server: 'smalltalk-interop',
-    sisPort: '8087',
-    slot: 1,
-  }]);
+  assert.deepEqual(registrations, [
+    {
+      server: 'smalltalk-interop',
+      sisPort: '8087',
+      slot: 1,
+    },
+  ]);
   assert.deepEqual(result.details.interop, registrations[0]);
   assert.equal(result.details.exitCode, 0);
   assert.equal(result.details.stdout, statusStdout);
@@ -169,7 +175,13 @@ test('a non-zero command does not run status or register interop', async () => {
 });
 
 test('claude and --force do not run', async () => {
-  for (const args of [['slot', '1', 'claude'], ['prepare-dev-base', '--force'], ['cursor-agent'], ['opencode'], ['agy']]) {
+  for (const args of [
+    ['slot', '1', 'claude'],
+    ['prepare-dev-base', '--force'],
+    ['cursor-agent'],
+    ['opencode'],
+    ['agy'],
+  ]) {
     const { runs, registrations, input } = driver({ args });
     input.run = () => {
       throw new Error('run was called');
@@ -189,7 +201,9 @@ test('claude and --force do not run', async () => {
 });
 
 test('an unresolved home does not run and reports the problem', async () => {
-  const { input } = driver({ home: { problem: 'pharo-dev-spaces was not found. Run /install-pds.' } });
+  const { input } = driver({
+    home: { problem: 'pharo-dev-spaces was not found. Run /install-pds.' },
+  });
   input.run = () => {
     throw new Error('run was called');
   };
@@ -222,7 +236,12 @@ test('connectSlot 6 does not run', async () => {
 });
 
 test('long commands use the 30 minute timeout', async () => {
-  for (const args of [['setup-plain'], ['prepare-dev-base'], ['build-snapshot'], ['slot', '2', 'reset']]) {
+  for (const args of [
+    ['setup-plain'],
+    ['prepare-dev-base'],
+    ['build-snapshot'],
+    ['slot', '2', 'reset'],
+  ]) {
     const { runs, input } = driver({ args });
     await runPds(input);
     assert.equal(runs[0]!.options.timeoutMs, 1800000);

@@ -3,8 +3,8 @@ allowed-tools: mcp__smalltalk-validator__lint_tonel_smalltalk_from_file Glob Bas
 description: Smalltalk best-practices linter for Tonel files. Use when validating .st files before importing to the Smalltalk image (Pharo or Squeak), checking code quality after editing, or diagnosing style issues in a package.
 metadata:
     github-path: skills/st-lint
-    github-pinned: v2.4.1
-    github-ref: refs/tags/v2.4.1
+    github-pinned: v2.4.3
+    github-ref: refs/tags/v2.4.3
     github-repo: https://github.com/mumez/smalltalk-dev-plugin
     github-tree-sha: e3cefb28d95c7b24af00b21c6714fc4eb600ecad
 name: st-lint

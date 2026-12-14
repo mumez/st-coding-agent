@@ -6,11 +6,12 @@ import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 import { buildDoctorReport, DOCTOR_FLAG, writeDoctorReport } from '../src/doctor.js';
 import { resolveToolHome } from '../src/homes.js';
 import { appendStSystemPrompt, loadMcpServers, toMcpServerConfig } from '../src/mcp.js';
-import { registerPds } from '../src/pds/index.js';
 import { PDS_HOME_SPEC } from '../src/pds/home.js';
+import { registerPds } from '../src/pds/index.js';
 import { loadStSettings, resolveSmalltalkCiImage, stSettingsPath } from '../src/settings.js';
-import { registerSmalltalkCi } from '../src/smalltalkci/index.js';
+import { registerSkillsUpdate } from '../src/skills-update/index.js';
 import { SMALLTALK_CI_HOME_SPEC } from '../src/smalltalkci/home.js';
+import { registerSmalltalkCi } from '../src/smalltalkci/index.js';
 import { readPackageVersion, ST_VERSION_FLAG } from '../src/version.js';
 import { findWorkspaceMarkers, workspacePromptParagraph } from '../src/workspace.js';
 
@@ -24,8 +25,9 @@ export default function (pi: ExtensionAPI): void {
     pi.registerMcpServer(name, toMcpServerConfig(entry, process.env));
   }
 
-  registerPds(pi, { mcpServers });
+  const pds = registerPds(pi, { mcpServers });
   registerSmalltalkCi(pi);
+  registerSkillsUpdate(pi, { packageRoot });
 
   // The `st` CLI answers this flag itself. Registering it covers `pi -p --st-version` and --help.
   pi.registerFlag(ST_VERSION_FLAG, {
@@ -47,7 +49,10 @@ export default function (pi: ExtensionAPI): void {
       writeSync(1, `${readPackageVersion(packageJsonPath)}\n`);
       process.exit(0);
     }
-    if (pi.getFlag(DOCTOR_FLAG) !== true) return;
+    if (pi.getFlag(DOCTOR_FLAG) !== true) {
+      pds.startFromWorkspace(ctx, findWorkspaceMarkers(ctx.cwd).pdsContext);
+      return;
+    }
     const userHome = homedir();
     const report = buildDoctorReport({
       version: readPackageVersion(packageJsonPath),
@@ -61,7 +66,10 @@ export default function (pi: ExtensionAPI): void {
       pdsHome: resolveToolHome(PDS_HOME_SPEC, process.env, userHome, existsSync),
       smalltalkCiHome: resolveToolHome(SMALLTALK_CI_HOME_SPEC, process.env, userHome, existsSync),
       markers: findWorkspaceMarkers(ctx.cwd),
-      smalltalkCiImage: resolveSmalltalkCiImage(process.env, loadStSettings(stSettingsPath(userHome))),
+      smalltalkCiImage: resolveSmalltalkCiImage(
+        process.env,
+        loadStSettings(stSettingsPath(userHome)),
+      ),
     });
     writeDoctorReport(report);
     process.exit(0);
@@ -71,6 +79,8 @@ export default function (pi: ExtensionAPI): void {
     let systemPrompt = appendStSystemPrompt(event.systemPrompt);
     const workspace = workspacePromptParagraph(findWorkspaceMarkers(ctx.cwd));
     if (workspace !== null) systemPrompt = `${systemPrompt}\n\n${workspace}`;
+    const slot = pds.promptParagraph();
+    if (slot !== null) systemPrompt = `${systemPrompt}\n\n${slot}`;
     return { systemPrompt };
   });
 }
