@@ -11,8 +11,7 @@ export const ST_TOOL_NAMES = ['pds', 'smalltalkci'] as const;
 type CommandLike = { name: string; source: string; sourceInfo?: { path?: string } };
 
 export type DoctorHome =
-  | { home: string; source: 'env' | 'default' }
-  | { home: null; problem: string };
+  { home: string; source: 'env' | 'default' } | { home: null; problem: string };
 
 export type DoctorReport = {
   version: string;
