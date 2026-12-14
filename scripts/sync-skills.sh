@@ -35,9 +35,9 @@ fi
 
 # Pins — bump deliberately, then re-run with --force.
 PLUGIN_REPO="mumez/smalltalk-dev-plugin"
-PLUGIN_PIN="v2.4.1"
+PLUGIN_PIN="v2.4.3"
 PDS_REPO="mumez/pharo-dev-spaces"
-PDS_PIN="v1.3.1"
+PDS_PIN="v1.4.0"
 PDS_SKILL="pharo-dev-spaces"
 
 export GH_PAGER=cat

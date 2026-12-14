@@ -3,8 +3,8 @@ allowed-tools: Glob Read Edit mcp__smalltalk-interop__get_class_source mcp__smal
 description: Generates and improves CRC-style (Class-Responsibility-Collaborator) class comments for Smalltalk/Tonel classes. Use whenever lint (st-lint) flags a class as missing or having a poor class comment, when the user asks to "add class comments", "document classes in [package]", "check class documentation", or after creating/modifying Tonel files that leave classes undocumented.
 metadata:
     github-path: skills/smalltalk-commenter
-    github-pinned: v2.4.1
-    github-ref: refs/tags/v2.4.1
+    github-pinned: v2.4.3
+    github-ref: refs/tags/v2.4.3
     github-repo: https://github.com/mumez/smalltalk-dev-plugin
     github-tree-sha: ae066fcc6d7ae5b0e84cb87e09b23fdcae7a8617
 name: smalltalk-commenter

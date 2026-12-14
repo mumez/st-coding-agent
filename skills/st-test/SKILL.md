@@ -3,8 +3,8 @@ allowed-tools: mcp__smalltalk-interop__run_class_test mcp__smalltalk-interop__ru
 description: Run SUnit tests in the running Smalltalk image (Pharo or Squeak). Use when verifying changes after import, or when checking results for a specific test class or package.
 metadata:
     github-path: skills/st-test
-    github-pinned: v2.4.1
-    github-ref: refs/tags/v2.4.1
+    github-pinned: v2.4.3
+    github-ref: refs/tags/v2.4.3
     github-repo: https://github.com/mumez/smalltalk-dev-plugin
     github-tree-sha: 3304a47cbfd365ea0450571f30e732bc33fe1d0a
 name: st-test

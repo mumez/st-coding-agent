@@ -193,10 +193,10 @@ Outside the TUI (RPC, ACP, print), st never asks and never starts a slot. It con
 
 ## Skills
 
-The `skills/` directory holds copies of upstream skills, each pinned to a release tag recorded in [`skills.lock`](./skills.lock). Current pins:
+The `skills/` directory holds copies of upstream skills, each pinned to a release tag recorded in [`skills.lock`](./skills.lock). 
 
-- `mumez/smalltalk-dev-plugin@v2.4.1`
-- `mumez/pharo-dev-spaces@v1.3.1` (`pharo-dev-spaces` skill)
+- `mumez/smalltalk-dev-plugin`
+- `mumez/pharo-dev-spaces` (`pharo-dev-spaces` skill)
 
 `/update-st-skills [--force]` replaces those copies with the latest GitHub release tags. It installs every skill from `mumez/smalltalk-dev-plugin` and only the `pharo-dev-spaces` skill from `mumez/pharo-dev-spaces`, then rewrites `skills.lock`. In the TUI it shows the current tag and the new tag and asks before replacing anything. Without a UI (RPC or ACP) it proceeds. `--force` re-fetches even when both pins already match the latest tags. GitHub CLI is required, including `gh skill`; if `gh` is missing, the command tells you to install it from https://cli.github.com and changes nothing. A development checkout — a package directory that contains `.git` — is refused; update that tree with `npm run sync-skills`. This is a slash command only, not a model tool. After a successful update, restart the session or run `/reload` before the new skills take effect. Reinstalling st puts the package's original `skills/` back, so a runtime update does not survive a reinstall.
 

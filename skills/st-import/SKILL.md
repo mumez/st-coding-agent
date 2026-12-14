@@ -3,8 +3,8 @@ allowed-tools: mcp__smalltalk-interop__import_package mcp__smalltalk-validator__
 description: Import Tonel package into the running Smalltalk image (Pharo or Squeak). Use when loading edited .st files into the Smalltalk image after code changes.
 metadata:
     github-path: skills/st-import
-    github-pinned: v2.4.1
-    github-ref: refs/tags/v2.4.1
+    github-pinned: v2.4.3
+    github-ref: refs/tags/v2.4.3
     github-repo: https://github.com/mumez/smalltalk-dev-plugin
     github-tree-sha: aaac2636f0af99783c4642c365b243008972ba7d
 name: st-import

@@ -3,8 +3,8 @@ allowed-tools: Skill Task Read Grep Glob mcp__smalltalk-interop__eval mcp__small
 description: Friendly Smalltalk development assistant and skill router. Use when the user asks any Pharo or Squeak Smalltalk development question, needs help getting started, asks about the workflow, wants to implement/debug/understand code, needs project setup guidance, or is unsure where to begin.
 metadata:
     github-path: skills/st-buddy
-    github-pinned: v2.4.1
-    github-ref: refs/tags/v2.4.1
+    github-pinned: v2.4.3
+    github-ref: refs/tags/v2.4.3
     github-repo: https://github.com/mumez/smalltalk-dev-plugin
     github-tree-sha: 6880bc852b1d35a6e0df17a15c81c58d0664d5c8
 name: st-buddy
