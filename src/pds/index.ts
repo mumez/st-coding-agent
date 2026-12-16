@@ -118,9 +118,10 @@ export function registerPds(pi: ExtensionAPI, options: RegisterPdsOptions): PdsS
   let contextPath: string | null = null;
 
   /**
-   * Write `pds-context.json` for the slot smalltalk-interop now points at, and make that slot
-   * the session default. `connected` means st checked the slot is running. Returns a warning
-   * (also shown in the TUI) when the file could not be written.
+   * Write `pds-context.json` for the slot smalltalk-interop now points at and, once the file is
+   * written, make that slot the session default. `connected` means st checked the slot is
+   * running. Returns a warning (also shown in the TUI) when the file or the git exclude entry
+   * could not be written.
    */
   async function recordContext(
     ctx: ExtensionContext,
@@ -129,21 +130,20 @@ export function registerPds(pi: ExtensionAPI, options: RegisterPdsOptions): PdsS
     connected: boolean,
   ): Promise<string | null> {
     const path = contextPath ?? join(ctx.cwd, PDS_CONTEXT_FILE);
-    const { warning } = await recordPdsContext(
+    const { written, warning } = await recordPdsContext(
       { path, slot: target.slot, sisPort: target.sisPort, pdsRoot },
       { fs: contextFs, run, now },
     );
-    if (warning !== null) {
-      if (ctx.mode === 'tui') ctx.ui.notify(warning, 'warning');
-      return warning;
+    if (written) {
+      contextPath = path;
+      defaultSlot = target.slot;
+      if (connected) {
+        const context: PdsContext = { path, ...target, agent: PDS_CONTEXT_AGENT };
+        state = { phase: 'settled', decision: { kind: 'running', context } };
+      }
     }
-    contextPath = path;
-    defaultSlot = target.slot;
-    if (connected) {
-      const context: PdsContext = { path, ...target, agent: PDS_CONTEXT_AGENT };
-      state = { phase: 'settled', decision: { kind: 'running', context } };
-    }
-    return null;
+    if (warning !== null && ctx.mode === 'tui') ctx.ui.notify(warning, 'warning');
+    return warning;
   }
 
   async function execute(

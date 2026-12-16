@@ -31,6 +31,8 @@ function harness(
     files?: Record<string, string>;
     home?: HomeResolution;
     failWrite?: boolean;
+    /** Make writing the git exclude file fail (inside a fake repository). */
+    failExclude?: boolean;
     /** Slots whose `pds slot N status` reports running. Others are stopped with an image. */
     running?: number[];
     /** Hold the first `pds slot N status` until the returned `release` is called. */
@@ -66,6 +68,9 @@ function harness(
     },
     writeFile(path, text) {
       if (options.failWrite) throw new Error('EACCES: permission denied');
+      if (options.failExclude && path.endsWith('/info/exclude')) {
+        throw new Error('EROFS: read-only file system');
+      }
       files[path] = text;
     },
     mkdir() {},
@@ -83,7 +88,11 @@ function harness(
         release = resolve;
       });
     }
-    if (argv[0] === 'git') return { exitCode: 128, stdout: '', stderr: 'not a repo' };
+    if (argv[0] === 'git') {
+      return options.failExclude
+        ? { exitCode: 0, stdout: '.git/info/exclude\n', stderr: '' }
+        : { exitCode: 128, stdout: '', stderr: 'not a repo' };
+    }
     const pdsArgs = argv.slice(argv.indexOf('pds') + 1);
     if (pdsArgs[0] === 'slot' && pdsArgs[2] === 'status') {
       const slot = Number(pdsArgs[1]);
@@ -276,6 +285,20 @@ describe('registerPds pds-context.json writing', () => {
     await flow;
     assert.equal(contextFile(h.files[existing]).slot, 'slot2');
     assert.deepEqual(h.mcp.at(-1), { name: 'smalltalk-interop', port: '9092' });
+    assert.match(h.session.promptParagraph() ?? '', /default pds slot is 2 \(SIS port 9092\)/);
+    await h.runCommand('status');
+    assert.deepEqual(h.runs.at(-1)?.slice(-3), ['slot', '2', 'status']);
+  });
+
+  it('switches the default slot when only the git exclude step fails', async () => {
+    const h = harness({ failExclude: true });
+    const result = await h.callTool({ args: ['slot', '2', 'up'], connectSlot: 2 });
+    assert.equal(result.isError, undefined);
+    assert.equal(contextFile(h.files[existing]).slot, 'slot2');
+    assert.match(
+      result.content[0]?.text.split('\n').at(-1) ?? '',
+      /^Warning: Wrote \/work\/repo\/pds-context\.json, but could not add it to \/work\/repo\/\.git\/info\/exclude: EROFS/,
+    );
     assert.match(h.session.promptParagraph() ?? '', /default pds slot is 2 \(SIS port 9092\)/);
     await h.runCommand('status');
     assert.deepEqual(h.runs.at(-1)?.slice(-3), ['slot', '2', 'status']);

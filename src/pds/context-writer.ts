@@ -132,31 +132,48 @@ function readOrEmpty(fs: ContextFs, path: string): string {
   }
 }
 
-async function excludeFromGit(workdir: string, deps: RecordPdsContextDeps): Promise<void> {
+/** Add `pds-context.json` to `info/exclude`; returns a warning naming the exclude file on failure. */
+async function excludeFromGit(
+  path: string,
+  workdir: string,
+  deps: RecordPdsContextDeps,
+): Promise<string | null> {
   let ran: Awaited<ReturnType<RunFn>>;
   try {
     ran = await deps.run(['git', '-C', workdir, 'rev-parse', '--git-path', 'info/exclude'], {
       timeoutMs: GIT_TIMEOUT_MS,
     });
   } catch {
-    return;
+    return null;
   }
-  if (ran.exitCode !== 0) return;
+  if (ran.exitCode !== 0) return null;
   const excludeFile = resolve(workdir, ran.stdout.trim());
-  const next = excludeWithContextFile(readOrEmpty(deps.fs, excludeFile));
-  if (next === null) return;
-  deps.fs.mkdir(dirname(excludeFile));
-  deps.fs.writeFile(excludeFile, next);
+  try {
+    const next = excludeWithContextFile(readOrEmpty(deps.fs, excludeFile));
+    if (next === null) return null;
+    deps.fs.mkdir(dirname(excludeFile));
+    deps.fs.writeFile(excludeFile, next);
+    return null;
+  } catch (error) {
+    return `Wrote ${path}, but could not add it to ${excludeFile}: ${(error as Error).message}`;
+  }
 }
+
+export type RecordPdsContextResult = {
+  /** Whether `pds-context.json` itself was written. */
+  written: boolean;
+  warning: string | null;
+};
 
 /**
  * Write `pds-context.json` and add it to the repository's `info/exclude`. Never throws: a
- * failure, or a symlink that resolves outside the file's directory, becomes a warning.
+ * failure, or a symlink that resolves outside the file's directory, becomes a warning. When only
+ * the exclude step fails, the file still counts as written.
  */
 export async function recordPdsContext(
   input: RecordPdsContextInput,
   deps: RecordPdsContextDeps,
-): Promise<{ warning: string | null }> {
+): Promise<RecordPdsContextResult> {
   const { path } = input;
   const dir = dirname(path);
   try {
@@ -178,9 +195,8 @@ export async function recordPdsContext(
         updatedAt: localIsoSeconds(deps.now()),
       }),
     );
-    await excludeFromGit(dir, deps);
-    return { warning: null };
   } catch (error) {
-    return { warning: `Could not write ${path}: ${(error as Error).message}` };
+    return { written: false, warning: `Could not write ${path}: ${(error as Error).message}` };
   }
+  return { written: true, warning: await excludeFromGit(path, dir, deps) };
 }

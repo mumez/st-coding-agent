@@ -156,7 +156,7 @@ describe('recordPdsContext', () => {
       { path, slot: 2, sisPort: 8086, pdsRoot: '/opt/pds' },
       { fs, run: git.run, now: () => NOW },
     );
-    assert.deepEqual(result, { warning: null });
+    assert.deepEqual(result, { written: true, warning: null });
     assert.deepEqual(JSON.parse(written[path]!), {
       agent: 'st',
       slot: 'slot2',
@@ -226,6 +226,7 @@ describe('recordPdsContext', () => {
       result.warning ?? '',
       /Could not write \/work\/repo\/pds-context\.json: .*symlink/,
     );
+    assert.equal(result.written, false);
     assert.deepEqual(written, {});
     assert.deepEqual(git.calls, []);
   });
@@ -236,7 +237,7 @@ describe('recordPdsContext', () => {
       { path, slot: 1, sisPort: 9091 },
       { fs, run: fakeGit(notARepo).run, now: () => NOW },
     );
-    assert.deepEqual(result, { warning: null });
+    assert.deepEqual(result, { written: true, warning: null });
     assert.ok(written[path]);
   });
 
@@ -270,7 +271,7 @@ describe('recordPdsContext', () => {
       { path, slot: 1, sisPort: 9091 },
       { fs, run: fakeGit(notARepo).run, now: () => NOW },
     );
-    assert.deepEqual(result, { warning: null });
+    assert.deepEqual(result, { written: true, warning: null });
     assert.deepEqual(Object.keys(written), [path]);
   });
 
@@ -284,12 +285,12 @@ describe('recordPdsContext', () => {
         now: () => NOW,
       },
     );
-    assert.deepEqual(missing, { warning: null });
+    assert.deepEqual(missing, { written: true, warning: null });
     const thrown = await recordPdsContext(
       { path, slot: 1, sisPort: 9091 },
       { fs, run: fakeGit(new Error('spawn git ENOENT')).run, now: () => NOW },
     );
-    assert.deepEqual(thrown, { warning: null });
+    assert.deepEqual(thrown, { written: true, warning: null });
     assert.deepEqual(Object.keys(written), [path]);
   });
 
@@ -302,7 +303,10 @@ describe('recordPdsContext', () => {
       { path, slot: 1, sisPort: 9091 },
       { fs, run: fakeGit(notARepo).run, now: () => NOW },
     );
-    assert.equal(result.warning, `Could not write ${path}: EACCES: permission denied`);
+    assert.deepEqual(result, {
+      written: false,
+      warning: `Could not write ${path}: EACCES: permission denied`,
+    });
   });
 
   it('turns an exclude write failure into a warning', async () => {
@@ -318,7 +322,10 @@ describe('recordPdsContext', () => {
         now: () => NOW,
       },
     );
-    assert.match(result.warning ?? '', /EROFS/);
+    assert.deepEqual(result, {
+      written: true,
+      warning: `Wrote ${path}, but could not add it to /work/repo/.git/info/exclude: EROFS: read-only file system`,
+    });
     assert.ok(written[path]);
   });
 });
