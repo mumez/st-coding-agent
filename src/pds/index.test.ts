@@ -33,6 +33,8 @@ function harness(
     failWrite?: boolean;
     /** Slots whose `pds slot N status` reports running. Others are stopped with an image. */
     running?: number[];
+    /** Hold the first `pds slot N status` until the returned `release` is called. */
+    holdFirstStatus?: boolean;
   } = {},
 ) {
   const files: Record<string, string> = { ...options.files };
@@ -71,8 +73,16 @@ function harness(
     resolveTarget: (path) => path,
   };
   const running = new Set(options.running ?? [1, 2, 3]);
+  let release = () => {};
+  let held = options.holdFirstStatus === true;
   const run = async (argv: string[]): Promise<RunResult> => {
     runs.push(argv);
+    if (held && argv.at(-1) === 'status') {
+      held = false;
+      await new Promise<void>((resolve) => {
+        release = resolve;
+      });
+    }
     if (argv[0] === 'git') return { exitCode: 128, stdout: '', stderr: 'not a repo' };
     const pdsArgs = argv.slice(argv.indexOf('pds') + 1);
     if (pdsArgs[0] === 'slot' && pdsArgs[2] === 'status') {
@@ -115,6 +125,7 @@ function harness(
     notes,
     session,
     ctx,
+    release: () => release(),
     callTool(params: { args: string[]; connectSlot?: number }, mode = 'tui') {
       assert.ok(tool);
       return tool.execute('id', params, undefined, undefined, ctx(mode));
@@ -252,5 +263,21 @@ describe('registerPds pds-context.json writing', () => {
     });
     await h.session.startFromWorkspace(h.ctx(), existing);
     assert.ok(h.notes.some((note) => note.level === 'warning' && /EACCES/.test(note.message)));
+  });
+
+  it('does not undo a connection made while the startup check is running', async () => {
+    const h = harness({
+      files: { [existing]: '{"agent": "claude", "slot": "slot1", "sisPort": 9091}' },
+      holdFirstStatus: true,
+    });
+    const flow = h.session.startFromWorkspace(h.ctx(), existing);
+    await h.callTool({ args: ['slot', '2', 'up'], connectSlot: 2 });
+    h.release();
+    await flow;
+    assert.equal(contextFile(h.files[existing]).slot, 'slot2');
+    assert.deepEqual(h.mcp.at(-1), { name: 'smalltalk-interop', port: '9092' });
+    assert.match(h.session.promptParagraph() ?? '', /default pds slot is 2 \(SIS port 9092\)/);
+    await h.runCommand('status');
+    assert.deepEqual(h.runs.at(-1)?.slice(-3), ['slot', '2', 'status']);
   });
 });

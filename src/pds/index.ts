@@ -230,6 +230,9 @@ export function registerPds(pi: ExtensionAPI, options: RegisterPdsOptions): PdsS
         },
       };
       const act = async (decision: StartupDecision) => {
+        // A connection made while the slot was being checked already bound interop and wrote
+        // the file; the startup flow has nothing left to do and must not undo it.
+        if (state?.phase === 'settled') return;
         defaultSlot = defaultSlotOf(decision);
         const acting: PdsContextState = { phase: 'acting', decision };
         state = acting;
