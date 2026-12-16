@@ -191,6 +191,8 @@ At the start of each agent turn, st walks from the current directory up to the g
 
 Outside the TUI (RPC, ACP, print), st never asks and never starts a slot. It connects to a running slot and otherwise points `smalltalk-interop` at the slot's SIS port. Unless the file was ignored, its slot becomes the session's default slot: the system prompt names it, and `/pds` accepts the shorthands above. The `pds` model tool still takes explicit slot numbers.
 
+st also writes `pds-context.json` itself, in the same format as pds, with `"agent": "st"`. It does so every time it points `smalltalk-interop` at a slot: after a connection through the `pds` tool, `/pds … --connect-slot N`, `/pds up` / `gui`, or the startup flow, and when the startup flow only points at the slot's SIS port. st overwrites the nearest file found at startup (even one it ignored), or creates one in the current directory and keeps using it for the session. `pdsRoot` is the pds home st uses, or the file's previous value when pharo-dev-spaces is not installed. Inside a git repository, st adds `pds-context.json` to `.git/info/exclude`. st refuses a symlink that resolves outside the file's directory, and never deletes the file. The slot it writes becomes the session's default slot, so the `/pds` shorthands and the system prompt follow the latest connection. If the file cannot be written, the connection still succeeds: st warns in the TUI and adds a `Warning:` line to the `pds` result.
+
 ## Skills
 
 The `skills/` directory holds copies of upstream skills, each pinned to a release tag recorded in [`skills.lock`](./skills.lock). 
