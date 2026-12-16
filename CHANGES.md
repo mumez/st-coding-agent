@@ -1,5 +1,11 @@
 # Changes
 
+## Unreleased
+
+### Features
+
+- st writes `pds-context.json` (pds format, `"agent": "st"`) whenever it points `smalltalk-interop` at a pds slot: through the `pds` tool, `/pds`, or the startup flow. It updates the nearest file found at startup or creates one in the current directory, adds it to `.git/info/exclude`, and refuses a symlink that resolves outside the workdir. The written slot becomes the session's default slot. A write failure is only a warning.
+
 ## v0.2.0
 
 ### Features
