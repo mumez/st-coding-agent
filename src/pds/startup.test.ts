@@ -130,3 +130,14 @@ test('an ignored context changes nothing and warns in the TUI', async () => {
   const quiet = await run({ kind: 'ignored', path: context.path, reason: 'x' }, { mode: 'rpc' });
   assert.deepEqual(quiet.notes, []);
 });
+
+test('the flow waits for an asynchronous pointInteropAt', async () => {
+  const h = harness();
+  let finished = false;
+  h.deps.pointInteropAt = async () => {
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    finished = true;
+  };
+  await runStartupFlow({ kind: 'no-pds', context }, h.deps);
+  assert.equal(finished, true);
+});

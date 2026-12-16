@@ -15,7 +15,7 @@ export type StartupFlowDeps = {
   /** Run `pds slot N <action>` with connectSlot N. */
   connect(slot: number, action: StartupAction): Promise<PdsResult>;
   /** Re-register smalltalk-interop on the context's SIS port without checking it. */
-  pointInteropAt(context: PdsContext): void;
+  pointInteropAt(context: PdsContext): void | Promise<void>;
 };
 
 function lastLine(result: PdsResult): string {
@@ -43,7 +43,7 @@ export async function runStartupFlow(
       notify(`Connected smalltalk-interop to pds slot ${context.slot} (${context.path}).`, 'info');
       return;
     }
-    deps.pointInteropAt(context);
+    await deps.pointInteropAt(context);
     notify(
       `Could not connect to pds slot ${context.slot}: ${lastLine(result)} smalltalk-interop points at SIS port ${context.sisPort}.`,
       'warning',
@@ -55,7 +55,7 @@ export async function runStartupFlow(
       notify(`Ignored ${decision.path}: ${decision.reason}.`, 'warning');
       return;
     case 'no-pds':
-      deps.pointInteropAt(decision.context);
+      await deps.pointInteropAt(decision.context);
       notify(
         `${decision.context.path} names pds slot ${decision.context.slot}; smalltalk-interop points at SIS port ${decision.context.sisPort}. Run /install-pds to start and check slots from st.`,
         'info',
@@ -67,11 +67,11 @@ export async function runStartupFlow(
     case 'stopped': {
       const { context } = decision;
       if (!tui) {
-        deps.pointInteropAt(context);
+        await deps.pointInteropAt(context);
         return;
       }
       if (!decision.hasImage) {
-        deps.pointInteropAt(context);
+        await deps.pointInteropAt(context);
         notify(
           `pds slot ${context.slot} (${context.path}) has no image. Create it with /pds reset, then /pds up.`,
           'warning',
@@ -86,7 +86,7 @@ export async function runStartupFlow(
         await connect(context, choice);
         return;
       }
-      deps.pointInteropAt(context);
+      await deps.pointInteropAt(context);
       return;
     }
   }
