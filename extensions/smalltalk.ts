@@ -50,7 +50,7 @@ export default function (pi: ExtensionAPI): void {
       process.exit(0);
     }
     if (pi.getFlag(DOCTOR_FLAG) !== true) {
-      pds.startFromWorkspace(ctx, findWorkspaceMarkers(ctx.cwd).pdsContext);
+      void pds.startFromWorkspace(ctx, findWorkspaceMarkers(ctx.cwd).pdsContext);
       return;
     }
     const userHome = homedir();

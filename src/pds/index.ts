@@ -1,14 +1,16 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
+import { join } from 'node:path';
 import type { ExtensionAPI, ExtensionContext } from '@earendil-works/pi-coding-agent';
 import { Type } from 'typebox';
-import { resolveToolHome } from '../homes.js';
+import { type HomeResolution, resolveToolHome } from '../homes.js';
 import { registerInstallCommand } from '../install-tools.js';
 import { type McpServerEntry, toInteropConfigForPort } from '../mcp.js';
 import { toolUpdateProgressSink, withProgress } from '../progress.js';
-import { runCommand } from '../run-command.js';
+import { type RunFn, runCommand } from '../run-command.js';
 import { isProblem } from '../slash-commands.js';
 import { registerToolCommand } from '../tool-command.js';
+import { PDS_CONTEXT_FILE } from '../workspace.js';
 import { pdsCommandRequestWithDefault } from './command.js';
 import {
   decideStartupSlot,
@@ -19,14 +21,22 @@ import {
   readPdsContext,
   type StartupDecision,
 } from './context.js';
+import {
+  type ContextFs,
+  nodeContextFs,
+  PDS_CONTEXT_AGENT,
+  recordPdsContext,
+} from './context-writer.js';
 import { PDS_HOME_SPEC } from './home.js';
-import { createSlotStatus, type StatusUI } from './slot-status.js';
+import { createSlotStatus } from './slot-status.js';
 import { runStartupFlow, type StartupAction } from './startup.js';
 import {
   INTEROP_SERVER,
   type InteropBinding,
   MAX_SLOT,
   MIN_SLOT,
+  type PdsResult,
+  type PortOpenFn,
   portOpen,
   runPds,
 } from './tool.js';
@@ -56,22 +66,41 @@ const parameters = Type.Object({
 export type PdsSession = {
   /**
    * Start the `pds-context.json` flow once per load: check the slot, then connect to it, ask
-   * whether to start it (TUI only), or point smalltalk-interop at its SIS port. Does not wait.
+   * whether to start it (TUI only), or point smalltalk-interop at its SIS port. Callers need not
+   * wait for the returned flow.
    */
-  startFromWorkspace(ctx: ExtensionContext, pdsContextPath: string | null): void;
+  startFromWorkspace(ctx: ExtensionContext, pdsContextPath: string | null): Promise<void>;
   /** System-prompt paragraph for the default slot as of now. Never waits for the flow. */
   promptParagraph(): string | null;
 };
 
-function pdsHome() {
+function defaultPdsHome(): HomeResolution {
   return resolveToolHome(PDS_HOME_SPEC, process.env, homedir(), existsSync);
 }
 
+export type RegisterPdsOptions = {
+  mcpServers: Record<string, McpServerEntry>;
+  run?: RunFn;
+  portOpen?: PortOpenFn;
+  pdsHome?: () => HomeResolution;
+  /** Reads the startup `pds-context.json` and writes it on every connection. */
+  contextFs?: ContextFs;
+  now?: () => Date;
+};
+
+function withWarning(result: PdsResult, warning: string): PdsResult {
+  const [first, ...rest] = result.content;
+  const text = `${first?.text ?? ''}\nWarning: ${warning}`;
+  return { ...result, content: [{ type: 'text', text }, ...rest] };
+}
+
 /** Register the `pds` tool, `/pds`, and `/install-pds`. */
-export function registerPds(
-  pi: ExtensionAPI,
-  options: { mcpServers: Record<string, McpServerEntry> },
-): PdsSession {
+export function registerPds(pi: ExtensionAPI, options: RegisterPdsOptions): PdsSession {
+  const run = options.run ?? runCommand;
+  const pdsHome = options.pdsHome ?? defaultPdsHome;
+  const contextFs = options.contextFs ?? nodeContextFs;
+  const now = options.now ?? (() => new Date());
+
   function registerInterop(binding: InteropBinding): void {
     const entry = options.mcpServers[binding.server];
     if (!entry) throw new Error(`MCP server ${binding.server} is not configured.`);
@@ -85,23 +114,62 @@ export function registerPds(
   let defaultSlot: number | undefined;
   let started = false;
   let state: PdsContextState | undefined;
+  /** The startup `pds-context.json`, or the one st created in cwd; every connection writes it. */
+  let contextPath: string | null = null;
+
+  /**
+   * Write `pds-context.json` for the slot smalltalk-interop now points at, and make that slot
+   * the session default. `connected` means st checked the slot is running. Returns a warning
+   * (also shown in the TUI) when the file could not be written.
+   */
+  async function recordContext(
+    ctx: ExtensionContext,
+    target: { slot: number; sisPort: number },
+    pdsRoot: string | undefined,
+    connected: boolean,
+  ): Promise<string | null> {
+    const path = contextPath ?? join(ctx.cwd, PDS_CONTEXT_FILE);
+    const { warning } = await recordPdsContext(
+      { path, slot: target.slot, sisPort: target.sisPort, pdsRoot },
+      { fs: contextFs, run, now },
+    );
+    if (warning !== null) {
+      if (ctx.mode === 'tui') ctx.ui.notify(warning, 'warning');
+      return warning;
+    }
+    contextPath = path;
+    defaultSlot = target.slot;
+    if (connected) {
+      const context: PdsContext = { path, ...target, agent: PDS_CONTEXT_AGENT };
+      state = { phase: 'settled', decision: { kind: 'running', context } };
+    }
+    return null;
+  }
 
   async function execute(
     params: { args: string[]; connectSlot?: number | undefined },
     signal: AbortSignal | undefined,
-    ui: StatusUI,
-  ) {
+    ctx: ExtensionContext,
+  ): Promise<PdsResult> {
     const result = await runPds({
       args: params.args,
       connectSlot: params.connectSlot,
       home: pdsHome(),
-      run: runCommand,
-      portOpen,
+      run,
+      portOpen: options.portOpen ?? portOpen,
       registerInterop,
       signal,
     });
-    slotStatus.apply(params.args, result, ui);
-    return result;
+    slotStatus.apply(params.args, result, ctx.ui);
+    const { interop, pdsHome: home } = result.details;
+    if (interop === null) return result;
+    const warning = await recordContext(
+      ctx,
+      { slot: interop.slot, sisPort: Number(interop.sisPort) },
+      home ?? undefined,
+      true,
+    );
+    return warning === null ? result : withWarning(result, warning);
   }
 
   pi.registerTool({
@@ -124,7 +192,7 @@ export function registerPds(
       return withProgress(
         toolUpdateProgressSink(ctx, onUpdate),
         `pds ${params.args.join(' ')}`,
-        () => execute(params, signal, ctx.ui),
+        () => execute(params, signal, ctx),
       );
     },
   });
@@ -134,36 +202,42 @@ export function registerPds(
     description:
       'Run pharo-dev-spaces directly, without the model: /pds <pds args...> [--connect-slot N]. With a default slot from pds-context.json, /pds up means /pds slot N up --connect-slot N.',
     parse: (text) => pdsCommandRequestWithDefault(text, defaultSlot),
-    execute: (request, signal, ctx) => execute(request, signal, ctx.ui),
+    execute: (request, signal, ctx) => execute(request, signal, ctx),
   });
 
   registerInstallCommand(pi, PDS_HOME_SPEC);
 
   return {
     startFromWorkspace(ctx, pdsContextPath) {
-      if (started) return;
+      if (started) return Promise.resolve();
       started = true;
-      if (pdsContextPath === null) return;
-      const context = readPdsContext(pdsContextPath, (path) => readFileSync(path, 'utf8'));
+      if (pdsContextPath === null) return Promise.resolve();
+      contextPath = pdsContextPath;
+      const context = readPdsContext(pdsContextPath, (path) => contextFs.readFile(path));
       const flowDeps = {
         mode: ctx.mode,
         ui: ctx.ui,
         connect: (slot: number, action: StartupAction) =>
-          execute({ args: ['slot', String(slot), action], connectSlot: slot }, undefined, ctx.ui),
-        pointInteropAt: (target: PdsContext) =>
+          execute({ args: ['slot', String(slot), action], connectSlot: slot }, undefined, ctx),
+        pointInteropAt: async (target: PdsContext) => {
           registerInterop({
             server: INTEROP_SERVER,
             sisPort: String(target.sisPort),
             slot: target.slot,
-          }),
+          });
+          const home = pdsHome();
+          await recordContext(ctx, target, 'problem' in home ? undefined : home.home, false);
+        },
       };
       const act = async (decision: StartupDecision) => {
         defaultSlot = defaultSlotOf(decision);
-        state = { phase: 'acting', decision };
+        const acting: PdsContextState = { phase: 'acting', decision };
+        state = acting;
         try {
           await runStartupFlow(decision, flowDeps);
         } finally {
-          state = { phase: 'settled', decision };
+          // A connection made meanwhile already replaced the state; keep it.
+          if (state === acting) state = { phase: 'settled', decision };
         }
       };
       let flow: Promise<void>;
@@ -171,7 +245,7 @@ export function registerPds(
         flow = act({ kind: 'ignored', path: pdsContextPath, reason: context.problem });
       } else {
         state = { phase: 'checking', context };
-        flow = decideStartupSlot({ context, home: pdsHome(), run: runCommand })
+        flow = decideStartupSlot({ context, home: pdsHome(), run })
           .catch(
             (error): StartupDecision => ({
               kind: 'ignored',
@@ -181,7 +255,7 @@ export function registerPds(
           )
           .then(act);
       }
-      void flow.catch((error: unknown) => {
+      return flow.catch((error: unknown) => {
         if (ctx.mode === 'tui') {
           ctx.ui.notify(`pds-context.json: ${(error as Error).message}`, 'error');
         }
