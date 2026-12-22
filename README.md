@@ -19,25 +19,9 @@ Release notes: [CHANGES.md](./CHANGES.md).
 - A running Pharo image with [Smalltalk Interop Server](https://github.com/mumez/smalltalk-interop-mcp-server) for in-image tools (default port `8086`, override with `SIS_PORT`)
 - A Pi model provider (API key or `pi auth login`). st uses your normal Pi model settings.
 
-## Install from GitHub Packages (private)
+## Migrating from GitHub Packages
 
-`@mumez/st` is published privately on GitHub Packages, so npm needs a token that can read it.
-
-1. On GitHub, create a **personal access token (classic)** with the `read:packages` scope. Your account must have access to `mumez/st-coding-agent`.
-2. Point the `@mumez` scope at GitHub Packages. Copy [`.npmrc.example`](./.npmrc.example) to `~/.npmrc`, or add its two lines to your existing `~/.npmrc`:
-
-   ```ini
-   @mumez:registry=https://npm.pkg.github.com
-   //npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}
-   ```
-
-3. Export the token in your shell profile. Do not write the token itself into `.npmrc`, and do not commit it:
-
-   ```bash
-   export NODE_AUTH_TOKEN=<your token>
-   ```
-
-Only the `@mumez` scope uses GitHub Packages. Pi and the other dependencies still come from the public npm registry.
+Releases up to v0.2.1 were published privately on GitHub Packages. From v0.2.2, `@mumez/st` is a public package on npmjs and needs no token. If your `~/.npmrc` still has `@mumez:registry=https://npm.pkg.github.com`, remove that line (and the matching `//npm.pkg.github.com/:_authToken=...` line), then reinstall.
 
 ## Three ways to run st
 
@@ -64,7 +48,7 @@ pi install npm:@mumez/st
 pi
 ```
 
-This loads the same extension, skills, MCP servers, and tools into `pi`. The st welcome header is shown only by the `st` CLI. `pi install` uses npm, so it needs the same `~/.npmrc` and `NODE_AUTH_TOKEN` setup as above.
+This loads the same extension, skills, MCP servers, and tools into `pi`. The st welcome header is shown only by the `st` CLI.
 
 ### 3. ACP clients (Zed, pharo-agentic-browser)
 
@@ -223,7 +207,7 @@ npm run sync-skills
 ### CI and releases
 
 - [`ci.yml`](./.github/workflows/ci.yml) runs on pushes to `main` and on pull requests, on Node 22.19 and 24. It runs the typecheck, the unit tests, the doctor smoke against the repo build, and the doctor smoke against a packed tarball installed into a temporary prefix.
-- [`publish.yml`](./.github/workflows/publish.yml) publishes to GitHub Packages when a `v*` tag is pushed. The tag must match the `package.json` version. The job authenticates with the workflow's `GITHUB_TOKEN` and needs no extra secrets.
+- [`publish.yml`](./.github/workflows/publish.yml) publishes to npmjs when a `v*` tag is pushed. The tag must match the `package.json` version, and a prerelease version (`0.3.0-rc.1`) is published under the `next` dist-tag. The job uses npm trusted publishing (OIDC) from the `npm` GitHub environment, so it needs no `NPM_TOKEN` secret, and npm attaches provenance to each release.
 
 ```bash
 npm version patch     # bumps package.json and creates the v* tag

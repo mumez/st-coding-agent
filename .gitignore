@@ -7,7 +7,6 @@ dist/
 !.env.example
 npm-debug.log*
 .npmrc
-!/.npmrc.example
 
 
 # CLAUDE

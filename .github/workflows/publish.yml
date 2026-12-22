@@ -1,4 +1,4 @@
-name: Publish to GitHub Packages
+name: Publish to npm
 
 on:
   push:
@@ -6,19 +6,21 @@ on:
 
 permissions:
   contents: read
-  packages: write
+  # npm trusted publishing (OIDC): no NPM_TOKEN secret, provenance is attached automatically.
+  id-token: write
 
 jobs:
   publish:
     runs-on: ubuntu-latest
+    environment: npm
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
+          # Trusted publishing needs npm >= 11.5.1, which Node 24 ships.
           node-version: '24'
           cache: npm
-          registry-url: https://npm.pkg.github.com
-          scope: '@mumez'
+          registry-url: https://registry.npmjs.org
       - name: Check tag matches package.json version
         run: |
           version="$(node -p "require('./package.json').version")"
@@ -27,8 +29,14 @@ jobs:
             exit 1
           fi
       - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
       - run: npm test
       - run: node scripts/drive-doctor.mjs
-      - run: npm publish
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish (prerelease versions go to the next tag)
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          case "$version" in
+            *-*) npm publish --tag next ;;
+            *) npm publish ;;
+          esac

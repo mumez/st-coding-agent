@@ -2,10 +2,10 @@
 description: Operate pharo-dev-spaces (`pds`) at $PDS_HOME, which gives each coding-agent session its own Pharo image ("slot"). Build the base image (plain + dev-base), register projects in st-projects.json, build snapshots, reset/start (headless or GUI)/stop slots, launch a coding agent in a slot to work there, point this session's smalltalk-interop MCP connection at a slot's image, and troubleshoot (running slots, port conflicts, Pharo version, snapshot contents). Use whenever the user mentions pds, slots, snapshots, the base image / dev-base, or st-projects.json, e.g. "clone <URL> and add it to the projects", "build the base image with Pharo 14", "reset slot 2 and start working", "run the tests (or review RepoA feature/xxx) in a free slot", "which slots are running?", "slot 2 is up, use it", "connect to slot 3" — or when MCP tools time out while the work belongs in a slot. Not for work inside an image you are already connected to (eval, import, test) or for BaselineOf dependencies.
 metadata:
     github-path: skills/pharo-dev-spaces
-    github-pinned: v1.4.0
-    github-ref: refs/tags/v1.4.0
+    github-pinned: v1.4.2
+    github-ref: refs/tags/v1.4.2
     github-repo: https://github.com/mumez/pharo-dev-spaces
-    github-tree-sha: 4f5ce3b8809bbd7bbffec9cfb6658f87857cae7d
+    github-tree-sha: 2321210e1467b57844ba742f53ca4fec580280ab
 name: pharo-dev-spaces
 ---
 # pharo-dev-spaces (pds)
@@ -206,8 +206,8 @@ when the user expected them to disappear, and point at `pds build-snapshot --ful
 ### Which agent
 
 Launch the same kind of agent you are: Claude Code → `claude`, Cursor Agent → `cursor-agent`,
-opencode → `opencode`. If you are something else, or the user named one, follow the user; if
-unsupported, ask which of the three to use.
+opencode → `opencode`, Pi → `pi`, Grok → `grok`. If you are something else, or the user named one, follow the user; if
+unsupported, ask which supported agent to use (`claude`, `cursor-agent`, `opencode`, `agy`, `codex`, `pi`, `grok`).
 
 The working directory (`--workdir`) should be a Smalltalk project repository, because that is where
 the child agent edits Tonel files. Pick the first that applies and pass it as an absolute path:
@@ -234,13 +234,19 @@ This depends on whether the user gave a concrete task.
 pds slot N claude --workdir <dir> -- -p "<task>" --permission-mode acceptEdits
 pds slot N cursor-agent --workdir <dir> -- -p "<task>"
 pds slot N opencode --workdir <dir> -- run "<task>"
+pds slot N pi --workdir <dir> -- -p "<task>"
+pds slot N grok --workdir <dir> -- -p "<task>"
 ```
 
 Everything after `--` goes to the agent. Write the task as a self-contained prompt (the child
 agent has none of your context). Run it in the background with output to
 `$PDS_HOME/slots/slotN/agent.log`, and when it finishes, summarise what it did. Don't add
 permission-bypassing flags (e.g. `--dangerously-skip-permissions`, `--approve-mcps`) unless the user
-asked; if the log shows permission denials, report them and let the user decide.
+asked; if the log shows permission denials, report them and let the user decide. `pds slot N pi`
+passes Pi's `--approve` itself so `.pi/mcp.json` is loaded; leave that in place, and pass
+`--no-approve` after `--` only when the user asked to skip project trust. `pds slot N grok`
+passes Grok's `--trust` itself so project MCP servers in `.grok/config.toml` start; leave that
+in place. Grok stores the grant in `~/.grok/trusted_folders.toml`.
 
 **No task given** (e.g. "start working in slot 2", "reset slot 2 and work in it") → an interactive session can't be opened from
 inside your session (pds `exec`s the agent). Prepare and start the slot, then give the user the command to run in their terminal:
