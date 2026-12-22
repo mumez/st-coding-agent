@@ -49,26 +49,35 @@ github-repo: https://github.com/mumez/pharo-dev-spaces
 ---
 `,
       ],
+      [
+        'skills/meteor-scope/SKILL.md',
+        `---
+github-repo: https://github.com/mumez/MeteorScope
+---
+`,
+      ],
     ]);
     const lock = buildSkillsLock({
       skillsDir: 'skills',
       pluginPin: 'v9.9.9',
       pdsPin: 'v8.8.8',
+      meteorPin: 'v7.7.7',
       read: {
         readText: (path) => files.get(path) ?? '',
-        listSkillDirs: () => ['zeta', 'alpha'],
+        listSkillDirs: () => ['zeta', 'alpha', 'meteor-scope'],
       },
     });
     assert.deepEqual(lock.sources, [
       { repository: 'mumez/smalltalk-dev-plugin', pin: 'v9.9.9', skills: ['from-frontmatter'] },
       { repository: 'mumez/pharo-dev-spaces', pin: 'v8.8.8', skills: ['alpha'] },
+      { repository: 'mumez/MeteorScope', pin: 'v7.7.7', skills: ['meteor-scope'] },
     ]);
     assert.deepEqual(
       lock.skills.map((skill) => skill.name),
-      ['alpha', 'from-frontmatter'],
+      ['alpha', 'meteor-scope', 'from-frontmatter'],
     );
     assert.equal(lock.skills[0]?.path, 'skills/alpha');
     assert.equal(lock.skills[0]?.['github-pinned'], null);
-    assert.equal(lock.skills[1]?.['github-pinned'], 'v0.0.1');
+    assert.equal(lock.skills[2]?.['github-pinned'], 'v0.0.1');
   });
 });

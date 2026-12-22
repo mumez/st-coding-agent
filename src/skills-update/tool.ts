@@ -15,14 +15,16 @@ import type { ToolCommandResult } from '../tool-command.js';
 import {
   buildSkillsLock,
   formatSkillsLock,
+  METEOR_REPO,
   PDS_REPO,
   PLUGIN_REPO,
   type SkillsLock,
   type SkillsLockReader,
 } from './lock.js';
 
-export { PDS_REPO, PLUGIN_REPO };
+export { METEOR_REPO, PDS_REPO, PLUGIN_REPO };
 export const PDS_SKILL = 'pharo-dev-spaces';
+export const METEOR_SKILL = 'meteor-scope';
 export const GH_INSTALL_URL = 'https://cli.github.com';
 export const SKILLS_PROBE_TIMEOUT_MS = 30_000;
 export const SKILLS_RELEASE_TIMEOUT_MS = 60_000;
@@ -68,7 +70,7 @@ export type UpdateStSkillsDeps = {
 };
 
 type Change = { repo: string; from: string; to: string };
-type Pins = { plugin: string; pds: string };
+type Pins = { plugin: string; pds: string; meteor: string };
 
 function result(text: string, details: Record<string, unknown> = {}): ToolCommandResult {
   return { content: [{ type: 'text', text }], details };
@@ -135,8 +137,9 @@ function readPins(fs: SkillsUpdateFs, packageRoot: string): Pins | { problem: st
   };
   const plugin = pin(PLUGIN_REPO);
   const pds = pin(PDS_REPO);
-  if (!plugin || !pds) return { problem };
-  return { plugin, pds };
+  const meteor = pin(METEOR_REPO);
+  if (!plugin || !pds || !meteor) return { problem };
+  return { plugin, pds, meteor };
 }
 
 function readTag(stdout: string): string | null {
@@ -151,6 +154,8 @@ function readTag(stdout: string): string | null {
 function installArgv(repo: string, pin: string, dir: string): string[] {
   if (repo === PLUGIN_REPO)
     return ['gh', 'skill', 'install', repo, '--all', '--pin', pin, '--dir', dir];
+  if (repo === METEOR_REPO)
+    return ['gh', 'skill', 'install', repo, METEOR_SKILL, '--pin', pin, '--dir', dir];
   return ['gh', 'skill', 'install', repo, PDS_SKILL, '--pin', pin, '--dir', dir];
 }
 
@@ -208,6 +213,7 @@ export async function updateStSkills(deps: UpdateStSkillsDeps): Promise<ToolComm
   for (const source of [
     { repo: PLUGIN_REPO, from: pins.plugin },
     { repo: PDS_REPO, from: pins.pds },
+    { repo: METEOR_REPO, from: pins.meteor },
   ]) {
     const argv = ['gh', 'release', 'view', '--repo', source.repo, '--json', 'tagName'];
     const ran = await deps.run(argv, { timeoutMs: SKILLS_RELEASE_TIMEOUT_MS, signal: deps.signal });
@@ -271,10 +277,12 @@ async function replaceSkills(
     if (!outcome) {
       const plugin = changes.find((change) => change.repo === PLUGIN_REPO);
       const pds = changes.find((change) => change.repo === PDS_REPO);
+      const meteor = changes.find((change) => change.repo === METEOR_REPO);
       const lock = buildSkillsLock({
         skillsDir: staging,
         pluginPin: plugin?.to ?? '',
         pdsPin: pds?.to ?? '',
+        meteorPin: meteor?.to ?? '',
         read: deps.fs,
       });
       const missing = lock.sources

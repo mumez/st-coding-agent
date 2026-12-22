@@ -1,5 +1,11 @@
 # Changes
 
+## Unreleased
+
+### Bundled skills
+
+- Ships the `meteor-scope` skill from `mumez/MeteorScope@v1.0.0`. `/update-st-skills` and `npm run sync-skills` install it with the other bundled skills.
+
 ## v0.2.2
 
 ### Distribution

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-export type SkillPins = { pluginPin: string; pdsPin: string };
+export type SkillPins = { pluginPin: string; pdsPin: string; meteorPin: string };
 
 /**
  * Test-only: read the bundled skill pins from skill-pins.env (also sourced by
@@ -16,5 +16,9 @@ export function readSkillPins(packageRoot: string): SkillPins {
     if (!found) throw new Error(`${name} is not set in ${file}`);
     return found;
   };
-  return { pluginPin: value('SMALLTALK_DEV_PLUGIN_PIN'), pdsPin: value('PDS_SKILL_PIN') };
+  return {
+    pluginPin: value('SMALLTALK_DEV_PLUGIN_PIN'),
+    pdsPin: value('PDS_SKILL_PIN'),
+    meteorPin: value('METEOR_SCOPE_SKILL_PIN'),
+  };
 }

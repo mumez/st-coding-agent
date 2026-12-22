@@ -4,7 +4,7 @@ A ready-to-use coding agent for Smalltalk (Pharo / Squeak), built on [Pi](https:
 
 You get the following without adding MCP servers or plugins yourself:
 
-- **Skills**: copies of the [smalltalk-dev-plugin](https://github.com/mumez/smalltalk-dev-plugin) skills (Tonel editing, import/export, lint, test, debugging, …) and the [pharo-dev-spaces](https://github.com/mumez/pharo-dev-spaces) skill, each pinned to a release tag.
+- **Skills**: copies of the [smalltalk-dev-plugin](https://github.com/mumez/smalltalk-dev-plugin) skills (Tonel editing, import/export, lint, test, debugging, …), the [pharo-dev-spaces](https://github.com/mumez/pharo-dev-spaces) skill, and the [meteor-scope](https://github.com/mumez/MeteorScope) skill, each pinned to a release tag.
 - **MCP servers**: [smalltalk-interop](https://github.com/mumez/smalltalk-interop-mcp-server) (talks to a running image) and [smalltalk-validator](https://github.com/mumez/smalltalk-validator-mcp-server) (Tonel syntax and lint).
 - **Tools and commands**: `pds` for [pharo-dev-spaces](https://github.com/mumez/pharo-dev-spaces) slots and `smalltalkci` for [smalltalkCI](https://github.com/hpi-swa/smalltalkCI) runs. The model can call both as tools, and you can run them yourself as `/pds` and `/smalltalkci`.
 - **Workspace awareness**: st detects `pds.json`, `pds-context.json`, and `.smalltalk.ston`, and shows the bound pds slot in the footer as `[slotN]`.
@@ -183,8 +183,9 @@ The `skills/` directory holds copies of upstream skills, each pinned to a releas
 
 - `mumez/smalltalk-dev-plugin`
 - `mumez/pharo-dev-spaces` (`pharo-dev-spaces` skill)
+- `mumez/MeteorScope` (`meteor-scope` skill)
 
-`/update-st-skills [--force]` replaces those copies with the latest GitHub release tags. It installs every skill from `mumez/smalltalk-dev-plugin` and only the `pharo-dev-spaces` skill from `mumez/pharo-dev-spaces`, then rewrites `skills.lock`. In the TUI it shows the current tag and the new tag and asks before replacing anything. Without a UI (RPC or ACP) it proceeds. `--force` re-fetches even when both pins already match the latest tags. GitHub CLI is required, including `gh skill`; if `gh` is missing, the command tells you to install it from https://cli.github.com and changes nothing. A development checkout — a package directory that contains `.git` — is refused; update that tree with `npm run sync-skills`. This is a slash command only, not a model tool. After a successful update, restart the session or run `/reload` before the new skills take effect. Reinstalling st puts the package's original `skills/` back, so a runtime update does not survive a reinstall.
+`/update-st-skills [--force]` replaces those copies with the latest GitHub release tags. It installs every skill from `mumez/smalltalk-dev-plugin`, only the `pharo-dev-spaces` skill from `mumez/pharo-dev-spaces`, and only the `meteor-scope` skill from `mumez/MeteorScope`, then rewrites `skills.lock`. In the TUI it shows the current tag and the new tag and asks before replacing anything. Without a UI (RPC or ACP) it proceeds. `--force` re-fetches even when every pin already matches the latest tags. GitHub CLI is required, including `gh skill`; if `gh` is missing, the command tells you to install it from https://cli.github.com and changes nothing. A development checkout — a package directory that contains `.git` — is refused; update that tree with `npm run sync-skills`. This is a slash command only, not a model tool. After a successful update, restart the session or run `/reload` before the new skills take effect. Reinstalling st puts the package's original `skills/` back, so a runtime update does not survive a reinstall.
 
 ## Development
 
@@ -198,7 +199,7 @@ node dist/cli.js --version
 
 `npm run smoke` (`scripts/drive-doctor.mjs`) runs `st --st-doctor` with a temporary `HOME`, Pi agent directory, and workspace, then checks every report field. It fails if the real `~/.pi` changes during the run. To check an installed package instead of the repo build, pass `--cli <prefix>/lib/node_modules/@mumez/st/dist/cli.js`. Add `--keep` to keep the sandbox for inspection.
 
-Refresh the pinned skills (requires `gh` with `gh skill`). The release tags are set in [`skill-pins.env`](./skill-pins.env) (`SMALLTALK_DEV_PLUGIN_PIN`, `PDS_SKILL_PIN`); bump a tag there, then run:
+Refresh the pinned skills (requires `gh` with `gh skill`). The release tags are set in [`skill-pins.env`](./skill-pins.env) (`SMALLTALK_DEV_PLUGIN_PIN`, `PDS_SKILL_PIN`, `METEOR_SCOPE_SKILL_PIN`); bump a tag there, then run:
 
 ```bash
 npm run sync-skills

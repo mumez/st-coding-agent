@@ -13,12 +13,15 @@ FORCE=0
 SMALLTALK_DEV_PLUGIN_REPO="mumez/smalltalk-dev-plugin"
 PDS_SKILL_REPO="mumez/pharo-dev-spaces"
 PDS_SKILL_NAME="pharo-dev-spaces"
+METEOR_SCOPE_REPO="mumez/MeteorScope"
+METEOR_SCOPE_SKILL_NAME="meteor-scope"
 
-# Pins: SMALLTALK_DEV_PLUGIN_PIN, PDS_SKILL_PIN
+# Pins: SMALLTALK_DEV_PLUGIN_PIN, PDS_SKILL_PIN, METEOR_SCOPE_SKILL_PIN
 # shellcheck source=../skill-pins.env
 source "$PINS_FILE"
 : "${SMALLTALK_DEV_PLUGIN_PIN:?SMALLTALK_DEV_PLUGIN_PIN is not set in $PINS_FILE}"
 : "${PDS_SKILL_PIN:?PDS_SKILL_PIN is not set in $PINS_FILE}"
+: "${METEOR_SCOPE_SKILL_PIN:?METEOR_SCOPE_SKILL_PIN is not set in $PINS_FILE}"
 
 for arg in "$@"; do
   case "$arg" in
@@ -61,13 +64,16 @@ gh skill install "$SMALLTALK_DEV_PLUGIN_REPO" --all --pin "$SMALLTALK_DEV_PLUGIN
 echo "Syncing $PDS_SKILL_REPO@$PDS_SKILL_PIN ($PDS_SKILL_NAME) → $SKILLS_DIR"
 gh skill install "$PDS_SKILL_REPO" "$PDS_SKILL_NAME" --pin "$PDS_SKILL_PIN" "${install_flags[@]}"
 
-python3 - "$SKILLS_DIR" "$LOCK_FILE" "$SMALLTALK_DEV_PLUGIN_REPO" "$SMALLTALK_DEV_PLUGIN_PIN" "$PDS_SKILL_REPO" "$PDS_SKILL_PIN" <<'PY'
+echo "Syncing $METEOR_SCOPE_REPO@$METEOR_SCOPE_SKILL_PIN ($METEOR_SCOPE_SKILL_NAME) → $SKILLS_DIR"
+gh skill install "$METEOR_SCOPE_REPO" "$METEOR_SCOPE_SKILL_NAME" --pin "$METEOR_SCOPE_SKILL_PIN" "${install_flags[@]}"
+
+python3 - "$SKILLS_DIR" "$LOCK_FILE" "$SMALLTALK_DEV_PLUGIN_REPO" "$SMALLTALK_DEV_PLUGIN_PIN" "$PDS_SKILL_REPO" "$PDS_SKILL_PIN" "$METEOR_SCOPE_REPO" "$METEOR_SCOPE_SKILL_PIN" <<'PY'
 import json, re, sys
 from pathlib import Path
 
 skills_dir = Path(sys.argv[1])
 lock_path = Path(sys.argv[2])
-plugin_repo, plugin_pin, pds_repo, pds_pin = sys.argv[3:7]
+plugin_repo, plugin_pin, pds_repo, pds_pin, meteor_repo, meteor_pin = sys.argv[3:9]
 
 frontmatter = re.compile(r"^---\n(.*?)\n---\n", re.S)
 
@@ -120,6 +126,7 @@ for skill_md in sorted(skills_dir.glob("*/SKILL.md")):
 expected = [
     {"repository": f"https://github.com/{plugin_repo}", "pin": plugin_pin},
     {"repository": f"https://github.com/{pds_repo}", "pin": pds_pin},
+    {"repository": f"https://github.com/{meteor_repo}", "pin": meteor_pin},
 ]
 for expected_source in expected:
     repo = expected_source["repository"]
@@ -151,6 +158,15 @@ lock = {
                 s["name"]
                 for s in skills
                 if "pharo-dev-spaces" in (s.get("github-repo") or "")
+            ),
+        },
+        {
+            "repository": "mumez/MeteorScope",
+            "pin": meteor_pin,
+            "skills": sorted(
+                s["name"]
+                for s in skills
+                if "MeteorScope" in (s.get("github-repo") or "")
             ),
         },
     ],

@@ -25,6 +25,7 @@ export type SkillsLock = {
 const GENERATED_BY = 'scripts/sync-skills.sh';
 export const PLUGIN_REPO = 'mumez/smalltalk-dev-plugin';
 export const PDS_REPO = 'mumez/pharo-dev-spaces';
+export const METEOR_REPO = 'mumez/MeteorScope';
 const FRONTMATTER = /^---\n([\s\S]*?)\n---\n/;
 const META_KEYS = new Set([
   'name',
@@ -61,6 +62,7 @@ export function buildSkillsLock(input: {
   skillsDir: string;
   pluginPin: string;
   pdsPin: string;
+  meteorPin: string;
   read: SkillsLockReader;
 }): SkillsLock {
   const pathPrefix = basename(input.skillsDir);
@@ -81,6 +83,7 @@ export function buildSkillsLock(input: {
     sources: [
       { repository: PLUGIN_REPO, pin: input.pluginPin, skills: namesFor(skills, PLUGIN_REPO) },
       { repository: PDS_REPO, pin: input.pdsPin, skills: namesFor(skills, PDS_REPO) },
+      { repository: METEOR_REPO, pin: input.meteorPin, skills: namesFor(skills, METEOR_REPO) },
     ],
     skills,
   };
