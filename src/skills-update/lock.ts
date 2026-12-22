@@ -22,10 +22,25 @@ export type SkillsLock = {
   skills: SkillLockEntry[];
 };
 
+export type SkillSource = {
+  repo: string;
+  /** Named skill to install. `null` installs every skill in the repository. */
+  skill: string | null;
+  pinEnv: string;
+};
+
 const GENERATED_BY = 'scripts/sync-skills.sh';
 export const PLUGIN_REPO = 'mumez/smalltalk-dev-plugin';
 export const PDS_REPO = 'mumez/pharo-dev-spaces';
 export const METEOR_REPO = 'mumez/MeteorScope';
+
+/** Bundled skill sources, in `skills.lock` order. */
+export const SKILL_SOURCES: readonly SkillSource[] = [
+  { repo: PLUGIN_REPO, skill: null, pinEnv: 'SMALLTALK_DEV_PLUGIN_PIN' },
+  { repo: PDS_REPO, skill: 'pharo-dev-spaces', pinEnv: 'PDS_SKILL_PIN' },
+  { repo: METEOR_REPO, skill: 'meteor-scope', pinEnv: 'METEOR_SCOPE_SKILL_PIN' },
+];
+
 const FRONTMATTER = /^---\n([\s\S]*?)\n---\n/;
 const META_KEYS = new Set([
   'name',
@@ -50,19 +65,23 @@ function parseMeta(text: string): Record<string, string> {
   return meta;
 }
 
-function namesFor(skills: SkillLockEntry[], marker: string): string[] {
+function namesFor(skills: SkillLockEntry[], repo: string): string[] {
   return skills
-    .filter((skill) => skill['github-repo'].includes(marker))
+    .filter((skill) => skill['github-repo'].includes(repo))
     .map((skill) => skill.name)
     .sort();
+}
+
+export function skillSource(repo: string): SkillSource {
+  const source = SKILL_SOURCES.find((entry) => entry.repo === repo);
+  if (!source) throw new Error(`Unknown skill source: ${repo}`);
+  return source;
 }
 
 /** Build the `skills.lock` document `scripts/sync-skills.sh` would write for these pins. */
 export function buildSkillsLock(input: {
   skillsDir: string;
-  pluginPin: string;
-  pdsPin: string;
-  meteorPin: string;
+  sources: Array<{ repo: string; pin: string }>;
   read: SkillsLockReader;
 }): SkillsLock {
   const pathPrefix = basename(input.skillsDir);
@@ -80,11 +99,11 @@ export function buildSkillsLock(input: {
   });
   return {
     generatedBy: GENERATED_BY,
-    sources: [
-      { repository: PLUGIN_REPO, pin: input.pluginPin, skills: namesFor(skills, PLUGIN_REPO) },
-      { repository: PDS_REPO, pin: input.pdsPin, skills: namesFor(skills, PDS_REPO) },
-      { repository: METEOR_REPO, pin: input.meteorPin, skills: namesFor(skills, METEOR_REPO) },
-    ],
+    sources: input.sources.map((source) => ({
+      repository: source.repo,
+      pin: source.pin,
+      skills: namesFor(skills, source.repo),
+    })),
     skills,
   };
 }

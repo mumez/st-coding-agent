@@ -1,13 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-
-export type SkillPins = { pluginPin: string; pdsPin: string; meteorPin: string };
+import { SKILL_SOURCES } from '../skills-update/lock.js';
 
 /**
  * Test-only: read the bundled skill pins from skill-pins.env (also sourced by
  * scripts/sync-skills.sh), so a pin bump never needs a test edit.
  */
-export function readSkillPins(packageRoot: string): SkillPins {
+export function readSkillPins(packageRoot: string): Array<{ repo: string; pin: string }> {
   const file = join(packageRoot, 'skill-pins.env');
   const text = readFileSync(file, 'utf8');
   const value = (name: string): string => {
@@ -16,9 +15,5 @@ export function readSkillPins(packageRoot: string): SkillPins {
     if (!found) throw new Error(`${name} is not set in ${file}`);
     return found;
   };
-  return {
-    pluginPin: value('SMALLTALK_DEV_PLUGIN_PIN'),
-    pdsPin: value('PDS_SKILL_PIN'),
-    meteorPin: value('METEOR_SCOPE_SKILL_PIN'),
-  };
+  return SKILL_SOURCES.map((source) => ({ repo: source.repo, pin: value(source.pinEnv) }));
 }

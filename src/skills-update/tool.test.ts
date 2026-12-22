@@ -314,9 +314,11 @@ describe('updateStSkills', () => {
     const rebuilt = formatSkillsLock(
       buildSkillsLock({
         skillsDir: join(packageRoot, 'skills'),
-        pluginPin: NEW_PLUGIN,
-        pdsPin: NEW_PDS,
-        meteorPin: NEW_METEOR,
+        sources: [
+          { repo: PLUGIN_REPO, pin: NEW_PLUGIN },
+          { repo: PDS_REPO, pin: NEW_PDS },
+          { repo: METEOR_REPO, pin: NEW_METEOR },
+        ],
         read: nodeSkillsUpdateFs,
       }),
     );

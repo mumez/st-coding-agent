@@ -4,7 +4,15 @@ import { dirname, join } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { readSkillPins } from '../test-support/skill-pins.js';
-import { buildSkillsLock, formatSkillsLock, type SkillsLockReader } from './lock.js';
+import {
+  buildSkillsLock,
+  formatSkillsLock,
+  METEOR_REPO,
+  PDS_REPO,
+  PLUGIN_REPO,
+  type SkillsLockReader,
+  skillSource,
+} from './lock.js';
 
 const packageRoot = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
 
@@ -20,7 +28,7 @@ describe('buildSkillsLock', () => {
   it('reproduces skills.lock from the shipped skills directory', () => {
     const lock = buildSkillsLock({
       skillsDir: join(packageRoot, 'skills'),
-      ...readSkillPins(packageRoot),
+      sources: readSkillPins(packageRoot),
       read: nodeReader,
     });
     const expected = readFileSync(join(packageRoot, 'skills.lock'), 'utf8');
@@ -59,9 +67,11 @@ github-repo: https://github.com/mumez/MeteorScope
     ]);
     const lock = buildSkillsLock({
       skillsDir: 'skills',
-      pluginPin: 'v9.9.9',
-      pdsPin: 'v8.8.8',
-      meteorPin: 'v7.7.7',
+      sources: [
+        { repo: PLUGIN_REPO, pin: 'v9.9.9' },
+        { repo: PDS_REPO, pin: 'v8.8.8' },
+        { repo: METEOR_REPO, pin: 'v7.7.7' },
+      ],
       read: {
         readText: (path) => files.get(path) ?? '',
         listSkillDirs: () => ['zeta', 'alpha', 'meteor-scope'],
@@ -79,5 +89,9 @@ github-repo: https://github.com/mumez/MeteorScope
     assert.equal(lock.skills[0]?.path, 'skills/alpha');
     assert.equal(lock.skills[0]?.['github-pinned'], null);
     assert.equal(lock.skills[2]?.['github-pinned'], 'v0.0.1');
+  });
+
+  it('rejects an unknown skill source instead of treating it as pharo-dev-spaces', () => {
+    assert.throws(() => skillSource('mumez/unknown'), /Unknown skill source: mumez\/unknown/);
   });
 });

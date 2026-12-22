@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { METEOR_REPO, PDS_REPO, PLUGIN_REPO } from './skills-update/lock.js';
+import { SKILL_SOURCES } from './skills-update/lock.js';
 import { readSkillPins } from './test-support/skill-pins.js';
 
 const packageRoot = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -16,16 +16,11 @@ type SkillsLock = {
 describe('skills.lock', () => {
   const lock = JSON.parse(readFileSync(join(packageRoot, 'skills.lock'), 'utf8')) as SkillsLock;
 
-  it('lists smalltalk-dev-plugin, pharo-dev-spaces, and MeteorScope with the tag pins of skill-pins.env', () => {
-    const { pluginPin, pdsPin, meteorPin } = readSkillPins(packageRoot);
-    const pins = new Map([
-      [PLUGIN_REPO, pluginPin],
-      [PDS_REPO, pdsPin],
-      [METEOR_REPO, meteorPin],
-    ]);
+  it('lists every SKILL_SOURCES repository with the tag pins of skill-pins.env', () => {
+    const pins = new Map(readSkillPins(packageRoot).map((entry) => [entry.repo, entry.pin]));
     assert.deepEqual(
       lock.sources.map((source) => source.repository),
-      [PLUGIN_REPO, PDS_REPO, METEOR_REPO],
+      SKILL_SOURCES.map((source) => source.repo),
     );
     for (const source of lock.sources) {
       assert.match(source.pin, /^v\d+\.\d+\.\d+$/, `${source.repository} is not pinned by tag`);
