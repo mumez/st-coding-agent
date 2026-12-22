@@ -47,8 +47,12 @@
     ]
   },
   "publishConfig": {
-    "registry": "https://npm.pkg.github.com",
-    "access": "restricted"
+    "registry": "https://registry.npmjs.org",
+    "access": "public"
+  },
+  "homepage": "https://github.com/mumez/st-coding-agent#readme",
+  "bugs": {
+    "url": "https://github.com/mumez/st-coding-agent/issues"
   },
   "repository": {
     "type": "git",

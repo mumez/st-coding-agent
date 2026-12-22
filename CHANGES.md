@@ -1,5 +1,16 @@
 # Changes
 
+## v0.2.2
+
+### Distribution
+
+- `@mumez/st` is now a public package on npmjs (`npm install -g @mumez/st`), with npm provenance. No GitHub token or `~/.npmrc` setup is needed. Earlier releases stay on GitHub Packages; remove `@mumez:registry=https://npm.pkg.github.com` from `~/.npmrc` to get new ones.
+- Pushing a `v*` tag publishes to npmjs through npm trusted publishing (OIDC). The publish job also runs lint and typecheck.
+
+### Dependencies
+
+- Development: `@earendil-works/pi-coding-agent` ^1.11.0.
+
 ## v0.2.1
 
 ### Features
