@@ -23,7 +23,7 @@
     },
     {
       "repository": "mumez/pharo-dev-spaces",
-      "pin": "v1.4.0",
+      "pin": "v1.4.2",
       "skills": [
         "pharo-dev-spaces"
       ]
@@ -34,9 +34,9 @@
       "name": "pharo-dev-spaces",
       "path": "skills/pharo-dev-spaces",
       "github-repo": "https://github.com/mumez/pharo-dev-spaces",
-      "github-pinned": "v1.4.0",
-      "github-ref": "refs/tags/v1.4.0",
-      "github-tree-sha": "4f5ce3b8809bbd7bbffec9cfb6658f87857cae7d",
+      "github-pinned": "v1.4.2",
+      "github-ref": "refs/tags/v1.4.2",
+      "github-tree-sha": "2321210e1467b57844ba742f53ca4fec580280ab",
       "github-path": "skills/pharo-dev-spaces"
     },
     {
