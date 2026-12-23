@@ -27,9 +27,25 @@
       "skills": [
         "pharo-dev-spaces"
       ]
+    },
+    {
+      "repository": "mumez/MeteorScope",
+      "pin": "v1.0.0",
+      "skills": [
+        "meteor-scope"
+      ]
     }
   ],
   "skills": [
+    {
+      "name": "meteor-scope",
+      "path": "skills/meteor-scope",
+      "github-repo": "https://github.com/mumez/MeteorScope",
+      "github-pinned": "v1.0.0",
+      "github-ref": "refs/tags/v1.0.0",
+      "github-tree-sha": "22191d20a738f6345d216e2c4de9fabdb93dde9c",
+      "github-path": "skills/meteor-scope"
+    },
     {
       "name": "pharo-dev-spaces",
       "path": "skills/pharo-dev-spaces",
