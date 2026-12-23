@@ -13,12 +13,15 @@ FORCE=0
 SMALLTALK_DEV_PLUGIN_REPO="mumez/smalltalk-dev-plugin"
 PDS_SKILL_REPO="mumez/pharo-dev-spaces"
 PDS_SKILL_NAME="pharo-dev-spaces"
+METEOR_SCOPE_REPO="mumez/MeteorScope"
+METEOR_SCOPE_SKILL_NAME="meteor-scope"
 
-# Pins: SMALLTALK_DEV_PLUGIN_PIN, PDS_SKILL_PIN
+# Pins: SMALLTALK_DEV_PLUGIN_PIN, PDS_SKILL_PIN, METEOR_SCOPE_SKILL_PIN
 # shellcheck source=../skill-pins.env
 source "$PINS_FILE"
 : "${SMALLTALK_DEV_PLUGIN_PIN:?SMALLTALK_DEV_PLUGIN_PIN is not set in $PINS_FILE}"
 : "${PDS_SKILL_PIN:?PDS_SKILL_PIN is not set in $PINS_FILE}"
+: "${METEOR_SCOPE_SKILL_PIN:?METEOR_SCOPE_SKILL_PIN is not set in $PINS_FILE}"
 
 for arg in "$@"; do
   case "$arg" in
@@ -61,13 +64,16 @@ gh skill install "$SMALLTALK_DEV_PLUGIN_REPO" --all --pin "$SMALLTALK_DEV_PLUGIN
 echo "Syncing $PDS_SKILL_REPO@$PDS_SKILL_PIN ($PDS_SKILL_NAME) → $SKILLS_DIR"
 gh skill install "$PDS_SKILL_REPO" "$PDS_SKILL_NAME" --pin "$PDS_SKILL_PIN" "${install_flags[@]}"
 
-python3 - "$SKILLS_DIR" "$LOCK_FILE" "$SMALLTALK_DEV_PLUGIN_REPO" "$SMALLTALK_DEV_PLUGIN_PIN" "$PDS_SKILL_REPO" "$PDS_SKILL_PIN" <<'PY'
+echo "Syncing $METEOR_SCOPE_REPO@$METEOR_SCOPE_SKILL_PIN ($METEOR_SCOPE_SKILL_NAME) → $SKILLS_DIR"
+gh skill install "$METEOR_SCOPE_REPO" "$METEOR_SCOPE_SKILL_NAME" --pin "$METEOR_SCOPE_SKILL_PIN" "${install_flags[@]}"
+
+python3 - "$SKILLS_DIR" "$LOCK_FILE" "$SMALLTALK_DEV_PLUGIN_REPO" "$SMALLTALK_DEV_PLUGIN_PIN" "$PDS_SKILL_REPO" "$PDS_SKILL_PIN" "$METEOR_SCOPE_REPO" "$METEOR_SCOPE_SKILL_PIN" <<'PY'
 import json, re, sys
 from pathlib import Path
 
 skills_dir = Path(sys.argv[1])
 lock_path = Path(sys.argv[2])
-plugin_repo, plugin_pin, pds_repo, pds_pin = sys.argv[3:7]
+pairs = list(zip(sys.argv[3::2], sys.argv[4::2]))
 
 frontmatter = re.compile(r"^---\n(.*?)\n---\n", re.S)
 
@@ -93,7 +99,6 @@ def parse_meta(text: str) -> dict:
             meta[key] = value
     return meta
 
-by_source: dict[str, dict] = {}
 skills = []
 for skill_md in sorted(skills_dir.glob("*/SKILL.md")):
     meta = parse_meta(skill_md.read_text(encoding="utf-8"))
@@ -109,50 +114,20 @@ for skill_md in sorted(skills_dir.glob("*/SKILL.md")):
         "github-path": meta.get("github-path"),
     }
     skills.append(entry)
-    key = repo or "unknown"
-    bucket = by_source.setdefault(
-        key,
-        {"repository": repo, "pin": meta.get("github-pinned"), "skills": []},
-    )
-    bucket["skills"].append(name)
-
-# Prefer script pins when frontmatter is missing
-expected = [
-    {"repository": f"https://github.com/{plugin_repo}", "pin": plugin_pin},
-    {"repository": f"https://github.com/{pds_repo}", "pin": pds_pin},
-]
-for expected_source in expected:
-    repo = expected_source["repository"]
-    if repo not in by_source:
-        by_source[repo] = {
-            "repository": repo,
-            "pin": expected_source["pin"],
-            "skills": [],
-        }
-    elif not by_source[repo].get("pin"):
-        by_source[repo]["pin"] = expected_source["pin"]
 
 lock = {
     "generatedBy": "scripts/sync-skills.sh",
     "sources": [
         {
-            "repository": "mumez/smalltalk-dev-plugin",
-            "pin": plugin_pin,
+            "repository": repo,
+            "pin": pin,
             "skills": sorted(
                 s["name"]
                 for s in skills
-                if "smalltalk-dev-plugin" in (s.get("github-repo") or "")
+                if repo in (s.get("github-repo") or "")
             ),
-        },
-        {
-            "repository": "mumez/pharo-dev-spaces",
-            "pin": pds_pin,
-            "skills": sorted(
-                s["name"]
-                for s in skills
-                if "pharo-dev-spaces" in (s.get("github-repo") or "")
-            ),
-        },
+        }
+        for repo, pin in pairs
     ],
     "skills": skills,
 }

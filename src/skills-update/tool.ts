@@ -15,14 +15,13 @@ import type { ToolCommandResult } from '../tool-command.js';
 import {
   buildSkillsLock,
   formatSkillsLock,
-  PDS_REPO,
-  PLUGIN_REPO,
+  SKILL_SOURCES,
   type SkillsLock,
   type SkillsLockReader,
+  skillSource,
 } from './lock.js';
 
-export { PDS_REPO, PLUGIN_REPO };
-export const PDS_SKILL = 'pharo-dev-spaces';
+export { METEOR_REPO, PDS_REPO, PLUGIN_REPO, SKILL_SOURCES } from './lock.js';
 export const GH_INSTALL_URL = 'https://cli.github.com';
 export const SKILLS_PROBE_TIMEOUT_MS = 30_000;
 export const SKILLS_RELEASE_TIMEOUT_MS = 60_000;
@@ -68,7 +67,7 @@ export type UpdateStSkillsDeps = {
 };
 
 type Change = { repo: string; from: string; to: string };
-type Pins = { plugin: string; pds: string };
+type SourcePin = { repo: string; pin: string };
 
 function result(text: string, details: Record<string, unknown> = {}): ToolCommandResult {
   return { content: [{ type: 'text', text }], details };
@@ -118,7 +117,7 @@ function changeLines(changes: Change[]): string {
     .join('\n');
 }
 
-function readPins(fs: SkillsUpdateFs, packageRoot: string): Pins | { problem: string } {
+function readPins(fs: SkillsUpdateFs, packageRoot: string): SourcePin[] | { problem: string } {
   const path = join(packageRoot, 'skills.lock');
   const problem = `Cannot read ${path}. Skills were not changed.`;
   let parsed: unknown;
@@ -129,14 +128,14 @@ function readPins(fs: SkillsUpdateFs, packageRoot: string): Pins | { problem: st
   }
   const sources = (parsed as SkillsLock).sources;
   if (!Array.isArray(sources)) return { problem };
-  const pin = (repo: string) => {
-    const source = sources.find((entry) => entry?.repository === repo);
-    return typeof source?.pin === 'string' && source.pin.length > 0 ? source.pin : null;
-  };
-  const plugin = pin(PLUGIN_REPO);
-  const pds = pin(PDS_REPO);
-  if (!plugin || !pds) return { problem };
-  return { plugin, pds };
+  const pins: SourcePin[] = [];
+  for (const expected of SKILL_SOURCES) {
+    const source = sources.find((entry) => entry?.repository === expected.repo);
+    const pin = typeof source?.pin === 'string' && source.pin.length > 0 ? source.pin : null;
+    if (!pin) return { problem };
+    pins.push({ repo: expected.repo, pin });
+  }
+  return pins;
 }
 
 function readTag(stdout: string): string | null {
@@ -149,9 +148,10 @@ function readTag(stdout: string): string | null {
 }
 
 function installArgv(repo: string, pin: string, dir: string): string[] {
-  if (repo === PLUGIN_REPO)
+  const source = skillSource(repo);
+  if (source.skill === null)
     return ['gh', 'skill', 'install', repo, '--all', '--pin', pin, '--dir', dir];
-  return ['gh', 'skill', 'install', repo, PDS_SKILL, '--pin', pin, '--dir', dir];
+  return ['gh', 'skill', 'install', repo, source.skill, '--pin', pin, '--dir', dir];
 }
 
 function restore(
@@ -205,18 +205,20 @@ export async function updateStSkills(deps: UpdateStSkillsDeps): Promise<ToolComm
   if ('problem' in pins) return result(pins.problem, { ok: false });
 
   const latest: { repo: string; from: string; to: string | null; failure?: string }[] = [];
-  for (const source of [
-    { repo: PLUGIN_REPO, from: pins.plugin },
-    { repo: PDS_REPO, from: pins.pds },
-  ]) {
+  for (const source of pins) {
     const argv = ['gh', 'release', 'view', '--repo', source.repo, '--json', 'tagName'];
     const ran = await deps.run(argv, { timeoutMs: SKILLS_RELEASE_TIMEOUT_MS, signal: deps.signal });
     const tag = ran.exitCode === 0 ? readTag(ran.stdout) : null;
     if (!tag) {
-      latest.push({ ...source, to: null, failure: commandFailure(argv, ran) });
+      latest.push({
+        repo: source.repo,
+        from: source.pin,
+        to: null,
+        failure: commandFailure(argv, ran),
+      });
       break;
     }
-    latest.push({ ...source, to: tag });
+    latest.push({ repo: source.repo, from: source.pin, to: tag });
   }
   const failed = latest.find((entry) => entry.failure);
   if (failed?.failure) return result(failed.failure, { ok: false });
@@ -269,12 +271,9 @@ async function replaceSkills(
       }
     }
     if (!outcome) {
-      const plugin = changes.find((change) => change.repo === PLUGIN_REPO);
-      const pds = changes.find((change) => change.repo === PDS_REPO);
       const lock = buildSkillsLock({
         skillsDir: staging,
-        pluginPin: plugin?.to ?? '',
-        pdsPin: pds?.to ?? '',
+        sources: changes.map((change) => ({ repo: change.repo, pin: change.to })),
         read: deps.fs,
       });
       const missing = lock.sources

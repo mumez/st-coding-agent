@@ -6,6 +6,7 @@ import { describe, it } from 'node:test';
 import type { RunOptions } from '../run-command.js';
 import { buildSkillsLock, formatSkillsLock } from './lock.js';
 import {
+  METEOR_REPO,
   nodeSkillsUpdateFs,
   PDS_REPO,
   PLUGIN_REPO,
@@ -18,8 +19,10 @@ import {
 
 const OLD_PLUGIN = 'v2.4.1';
 const OLD_PDS = 'v1.3.1';
+const OLD_METEOR = 'v1.0.0';
 const NEW_PLUGIN = 'v2.5.0';
 const NEW_PDS = 'v1.4.0';
+const NEW_METEOR = 'v1.1.0';
 
 function skillFile(name: string, repo: string, pin: string): string {
   return `---
@@ -64,6 +67,7 @@ function setup(
         sources: [
           { repository: PLUGIN_REPO, pin: OLD_PLUGIN, skills: ['obsolete'] },
           { repository: PDS_REPO, pin: OLD_PDS, skills: [] },
+          { repository: METEOR_REPO, pin: OLD_METEOR, skills: [] },
         ],
         skills: [],
       },
@@ -73,7 +77,11 @@ function setup(
   writeFileSync(join(packageRoot, 'skills.lock'), lockText);
   if (options.git) writeFileSync(join(packageRoot, '.git'), 'gitdir: /nowhere\n');
 
-  const tags = options.tags ?? { [PLUGIN_REPO]: NEW_PLUGIN, [PDS_REPO]: NEW_PDS };
+  const tags = options.tags ?? {
+    [PLUGIN_REPO]: NEW_PLUGIN,
+    [PDS_REPO]: NEW_PDS,
+    [METEOR_REPO]: NEW_METEOR,
+  };
   const runs: { argv: string[]; options: RunOptions }[] = [];
   const confirms: { title: string; message: string }[] = [];
   const temps: string[] = [];
@@ -134,7 +142,12 @@ function setup(
         const dir = argv[argv.indexOf('--dir') + 1];
         const pin = argv[argv.indexOf('--pin') + 1];
         if (!dir || !pin) return { exitCode: 1, stdout: '', stderr: 'missing --dir or --pin' };
-        const name = repo === PLUGIN_REPO ? 'kept' : 'pharo-dev-spaces';
+        const name =
+          repo === PLUGIN_REPO
+            ? 'kept'
+            : repo === METEOR_REPO
+              ? 'meteor-scope'
+              : 'pharo-dev-spaces';
         mkdirSync(join(dir, name), { recursive: true });
         writeFileSync(join(dir, name, 'SKILL.md'), skillFile(name, repo, pin));
         return { exitCode: 0, stdout: '', stderr: '' };
@@ -209,25 +222,26 @@ describe('updateStSkills', () => {
 
   it('reports already up to date without confirming or installing', async () => {
     const { deps, runs, confirms } = setup({
-      tags: { [PLUGIN_REPO]: OLD_PLUGIN, [PDS_REPO]: OLD_PDS },
+      tags: { [PLUGIN_REPO]: OLD_PLUGIN, [PDS_REPO]: OLD_PDS, [METEOR_REPO]: OLD_METEOR },
     });
     const result = await updateStSkills(deps);
     assert.match(textOf(result), /already up to date/);
     assert.match(textOf(result), new RegExp(OLD_PLUGIN));
     assert.match(textOf(result), new RegExp(OLD_PDS));
+    assert.match(textOf(result), new RegExp(OLD_METEOR));
     assert.equal(confirms.length, 0);
     assert.equal(installs(runs).length, 0);
   });
 
   it('re-fetches when --force is set even if the pins match', async () => {
     const { deps, runs } = setup({
-      tags: { [PLUGIN_REPO]: OLD_PLUGIN, [PDS_REPO]: OLD_PDS },
+      tags: { [PLUGIN_REPO]: OLD_PLUGIN, [PDS_REPO]: OLD_PDS, [METEOR_REPO]: OLD_METEOR },
       force: true,
       confirm: 'none',
     });
     const result = await updateStSkills(deps);
     assert.doesNotMatch(textOf(result), /already up to date/);
-    assert.equal(installs(runs).length, 2);
+    assert.equal(installs(runs).length, 3);
     assert.ok(installs(runs).every((argv) => argv.includes('--pin')));
   });
 
@@ -237,6 +251,7 @@ describe('updateStSkills', () => {
     assert.equal(confirms.length, 1);
     assert.match(confirms[0]!.message, new RegExp(`${OLD_PLUGIN} → ${NEW_PLUGIN}`));
     assert.match(confirms[0]!.message, new RegExp(`${OLD_PDS} → ${NEW_PDS}`));
+    assert.match(confirms[0]!.message, new RegExp(`${OLD_METEOR} → ${NEW_METEOR}`));
     assert.match(textOf(result), /not changed/);
     assert.equal(installs(runs).length, 0);
     assert.equal(readFileSync(join(packageRoot, 'skills.lock'), 'utf8'), lockText);
@@ -285,20 +300,25 @@ describe('updateStSkills', () => {
     const { packageRoot, deps, runs, confirms, temps } = setup({ signal });
     const result = await updateStSkills(deps);
     const message = textOf(result);
-    assert.match(message, /Updated 2 skills/);
+    assert.match(message, /Updated 3 skills/);
     assert.match(message, new RegExp(`${OLD_PLUGIN} → ${NEW_PLUGIN}`));
     assert.match(message, new RegExp(`${OLD_PDS} → ${NEW_PDS}`));
+    assert.match(message, new RegExp(`${OLD_METEOR} → ${NEW_METEOR}`));
     assert.match(message, /\/reload/);
     assert.equal(confirms.length, 1);
     assert.equal(existsSync(join(packageRoot, 'skills', 'obsolete')), false);
     assert.equal(existsSync(join(packageRoot, 'skills', 'kept', 'SKILL.md')), true);
     assert.equal(existsSync(join(packageRoot, 'skills', 'pharo-dev-spaces', 'SKILL.md')), true);
+    assert.equal(existsSync(join(packageRoot, 'skills', 'meteor-scope', 'SKILL.md')), true);
     const written = readFileSync(join(packageRoot, 'skills.lock'), 'utf8');
     const rebuilt = formatSkillsLock(
       buildSkillsLock({
         skillsDir: join(packageRoot, 'skills'),
-        pluginPin: NEW_PLUGIN,
-        pdsPin: NEW_PDS,
+        sources: [
+          { repo: PLUGIN_REPO, pin: NEW_PLUGIN },
+          { repo: PDS_REPO, pin: NEW_PDS },
+          { repo: METEOR_REPO, pin: NEW_METEOR },
+        ],
         read: nodeSkillsUpdateFs,
       }),
     );
@@ -326,6 +346,17 @@ describe('updateStSkills', () => {
         '--dir',
         join(temps[0]!, 'skills'),
       ],
+      [
+        'gh',
+        'skill',
+        'install',
+        METEOR_REPO,
+        'meteor-scope',
+        '--pin',
+        NEW_METEOR,
+        '--dir',
+        join(temps[0]!, 'skills'),
+      ],
     ]);
     assert.equal(runs[0]!.options.timeoutMs, SKILLS_PROBE_TIMEOUT_MS);
     assert.ok(
@@ -333,7 +364,7 @@ describe('updateStSkills', () => {
         .filter((run) => run.argv[1] === 'release')
         .every((run) => run.options.timeoutMs === SKILLS_RELEASE_TIMEOUT_MS),
     );
-    assert.ok(installs(runs).length === 2);
+    assert.ok(installs(runs).length === 3);
     assert.ok(
       runs
         .filter((run) => run.argv.includes('--dir'))
@@ -401,7 +432,7 @@ describe('updateStSkills', () => {
 
   it('describes a forced reinstall of the current tags without a no-op arrow', async () => {
     const { deps, confirms, runs } = setup({
-      tags: { [PLUGIN_REPO]: OLD_PLUGIN, [PDS_REPO]: OLD_PDS },
+      tags: { [PLUGIN_REPO]: OLD_PLUGIN, [PDS_REPO]: OLD_PDS, [METEOR_REPO]: OLD_METEOR },
       force: true,
       confirm: false,
     });
@@ -409,6 +440,7 @@ describe('updateStSkills', () => {
     assert.equal(confirms.length, 1);
     assert.match(confirms[0]!.message, new RegExp(`reinstall ${PLUGIN_REPO} at ${OLD_PLUGIN}`));
     assert.match(confirms[0]!.message, new RegExp(`reinstall ${PDS_REPO} at ${OLD_PDS}`));
+    assert.match(confirms[0]!.message, new RegExp(`reinstall ${METEOR_REPO} at ${OLD_METEOR}`));
     assert.doesNotMatch(confirms[0]!.message, /→/);
     assert.match(textOf(result), /not changed/);
     assert.equal(installs(runs).length, 0);

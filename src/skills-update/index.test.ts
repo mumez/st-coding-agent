@@ -6,7 +6,13 @@ import { describe, it } from 'node:test';
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 import type { RunOptions, RunResult } from '../run-command.js';
 import { registerSkillsUpdate } from './index.js';
-import { nodeSkillsUpdateFs, PDS_REPO, PLUGIN_REPO, type SkillsUpdateFs } from './tool.js';
+import {
+  METEOR_REPO,
+  nodeSkillsUpdateFs,
+  PDS_REPO,
+  PLUGIN_REPO,
+  type SkillsUpdateFs,
+} from './tool.js';
 
 type Handler = (
   text: string,
@@ -51,6 +57,7 @@ function packageWith(options: { git?: boolean; lock?: boolean }): string {
         sources: [
           { repository: PLUGIN_REPO, pin: 'v1', skills: [] },
           { repository: PDS_REPO, pin: 'v1', skills: [] },
+          { repository: METEOR_REPO, pin: 'v1', skills: [] },
         ],
         skills: [],
       })}\n`,
@@ -64,7 +71,7 @@ function ghRun(installs: string[][]): (argv: string[], options: RunOptions) => P
     if (argv[1] === 'skill' && argv[3] === '--help') return { exitCode: 0, stdout: '', stderr: '' };
     if (argv[1] === 'release') {
       const repo = argv[argv.indexOf('--repo') + 1] ?? '';
-      const tag = repo === PDS_REPO ? 'v2' : 'v3';
+      const tag = repo === PDS_REPO ? 'v2' : repo === METEOR_REPO ? 'v4' : 'v3';
       return { exitCode: 0, stdout: JSON.stringify({ tagName: tag }), stderr: '' };
     }
     installs.push(argv);
