@@ -1,6 +1,6 @@
 # Changes
 
-## Unreleased
+## v0.2.3
 
 ### Bundled skills
 
