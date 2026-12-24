@@ -18,7 +18,7 @@ Release notes: [CHANGES.md](./CHANGES.md).
   - [uv](https://docs.astral.sh/uv/): st starts the MCP servers with `uvx` and runs `pds` with `uv run`.
   - [git](https://git-scm.com/): MCP servers fetched from GitHub, and `/install-pds` and `/install-smalltalkci` clone with it.
 - A running Pharo image with [Smalltalk Interop Server](https://github.com/mumez/smalltalk-interop-mcp-server) for in-image tools (default port `8086`, override with `SIS_PORT`)
-- A Pi model provider (API key or `pi auth login`). st uses your normal Pi model settings.
+- A Pi model provider (API key or `st auth login`; `pi auth login` if you install st as a Pi extension). st uses your normal Pi model settings.
 
 Needed only for some features:
 
@@ -109,9 +109,11 @@ With the extension, run `pi` as usual. The st welcome header is shown only by `s
 
 `st` accepts every Pi flag and argument.
 
+> **Note:** `st --help` and other command output come from Pi, so their examples and hints say `pi`. Read `pi` as `st`: for example, where they say `pi install <source>`, run `st install <source>`.
+
 Pi's subcommands also work: `st install`, `remove` (`uninstall`), `update`, `list`, `config`, `auth`, and `mcp`.
 
-- They run as plain Pi commands on your Pi configuration (`~/.pi/agent`, or `.pi/` in the project with `-l`), so changes also apply to `pi`. Their help and messages say `pi`.
+- They run as plain Pi commands on your Pi configuration (`~/.pi/agent`, or `.pi/` in the project with `-l`), so changes also apply to `pi`.
 - What st bundles is not part of that configuration, so `st list` and `st mcp list` do not show it. Use `st --st-doctor` instead.
 - `st update` does not update Pi itself, because that would install a separate global Pi instead of updating the one st uses. [Update st with npm](#standalone-st-command) instead. `st update --extensions`, `--models`, and `st update <source>` work as in Pi.
 
