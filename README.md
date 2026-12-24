@@ -57,7 +57,7 @@ To update st and its Pi, run `npm install -g @mumez/st@latest`.
 pi install npm:@mumez/st
 ```
 
-This loads st into your `pi`. It does not provide the `st` and `st-acp` commands, but st-bundled skills, tools, commands, and MCP servers are avaibale.
+This loads st into your `pi`. It does not provide the `st` and `st-acp` commands, but st-bundled skills, tools, commands, and MCP servers are available.
 
 ### Comparison
 
