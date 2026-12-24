@@ -1,8 +1,10 @@
 # @mumez/st
 
-A ready-to-use coding agent for Smalltalk (Pharo / Squeak), built on [Pi](https://github.com/earendil-works/pi-mono) as a thin layer rather than a fork.
+A ready-to-use coding agent for Smalltalk (Pharo / Squeak), built on [Pi](https://github.com/earendil-works/pi-mono).
 
-You get the following without adding MCP servers or plugins yourself:
+![st welcome screen in the terminal](./docs/screenshots/st.png)
+
+You can get the following smalltalk development features without having to add each component yourself.
 
 - **Skills**: copies of the [smalltalk-dev-plugin](https://github.com/mumez/smalltalk-dev-plugin) skills (Tonel editing, import/export, lint, test, debugging, …), the [pharo-dev-spaces](https://github.com/mumez/pharo-dev-spaces) skill, and the [meteor-scope](https://github.com/mumez/MeteorScope) skill, each pinned to a release tag.
 - **MCP servers**: [smalltalk-interop](https://github.com/mumez/smalltalk-interop-mcp-server) (talks to a running image) and [smalltalk-validator](https://github.com/mumez/smalltalk-validator-mcp-server) (Tonel syntax and lint).
@@ -13,72 +15,62 @@ Release notes: [CHANGES.md](./CHANGES.md).
 
 ## Requirements
 
-- Node.js **22.19 or later**
-- [`uv`](https://docs.astral.sh/uv/) on `PATH`. st starts the MCP servers with `uvx`.
-- `git` for `/install-pds` and `/install-smalltalkci`
+- `node`, `uv` and `git` on `PATH` 
+  - [Node.js](https://nodejs.org/) **22.19 or later**
+  - [uv](https://docs.astral.sh/uv/): st starts the MCP servers with `uvx` and runs `pds` with `uv run`.
+  - [git](https://git-scm.com/): MCP servers fetched from GitHub, and `/install-pds` and `/install-smalltalkci` clone with it.
 - A running Pharo image with [Smalltalk Interop Server](https://github.com/mumez/smalltalk-interop-mcp-server) for in-image tools (default port `8086`, override with `SIS_PORT`)
-- A Pi model provider (API key or `pi auth login`). st uses your normal Pi model settings.
+- A Pi model provider (API key or `st auth login`; `pi auth login` if you install st as a Pi extension). st uses your normal Pi model settings.
 
-## Migrating from GitHub Packages
+Needed only for some features:
 
-Releases up to v0.2.1 were published privately on GitHub Packages. From v0.2.2, `@mumez/st` is a public package on npmjs and needs no token. If your `~/.npmrc` still has `@mumez:registry=https://npm.pkg.github.com`, remove that line (and the matching `//npm.pkg.github.com/:_authToken=...` line), then reinstall.
+- [GitHub CLI (`gh`)](https://cli.github.com) **2.90.0 or later** (the first release with `gh skill`), logged in with `gh auth login` or `GH_TOKEN`, for `/update-st-skills`
+- `bash`, `curl`, and `unzip` for `pds setup-plain` and `smalltalkci`, which download Pharo images and VMs
 
-## Three ways to run st
+### Supported platforms
 
-### 1. `st` CLI
+Linux, macOS, and Windows (WSL).
+
+Native Windows is not fully supported, because these features do not work there:
+
+- [pharo-dev-spaces](https://github.com/mumez/pharo-dev-spaces): the `pds` tool, `/pds`, and slots
+- [AgenticBrowser](https://github.com/mumez/pharo-agentic-browser)
+
+## Installation
+
+There are two ways to install st. Both give you the same skills, MCP servers, tools, and slash commands.
+If you are not sure, choose the standalone command.
+
+### Standalone `st` command
 
 ```bash
 npm install -g @mumez/st
-st                  # interactive session with the st welcome header
-st --st-doctor      # print what st loaded as JSON, then exit
 ```
 
-`st` accepts every Pi flag and argument. For example, `st -p "explain this package"` runs one prompt in print mode.
+This puts two commands on your `PATH`: `st` for the terminal and `st-acp` for editors and other ACP clients.
 
-Pi's subcommands also work: `st install`, `remove` (`uninstall`), `update`, `list`, `config`, `auth`, and `mcp`.
+To update st and its Pi, run `npm install -g @mumez/st@latest`.
 
-- They run as plain Pi commands on your Pi configuration (`~/.pi/agent`, or `.pi/` in the project with `-l`), so changes also apply to `pi`. Their help and messages say `pi`.
-- What st bundles is not part of that configuration, so `st list` and `st mcp list` do not show it. Use `st --st-doctor` instead.
-- `st update` does not update Pi itself, because that would install a separate global Pi instead of updating the one st uses. To update st and its Pi, run `npm install -g @mumez/st@latest`. `st update --extensions`, `--models`, and `st update <source>` work as in Pi.
-
-### 2. As an extension in an existing Pi
+### Extension for an existing Pi
 
 ```bash
 pi install npm:@mumez/st
-pi
 ```
 
-This loads the same extension, skills, MCP servers, and tools into `pi`. The st welcome header is shown only by the `st` CLI.
+This loads st into your `pi`. It does not provide the `st` and `st-acp` commands, but st-bundled skills, tools, commands, and MCP servers are available.
 
-### 3. ACP clients (Zed, pharo-agentic-browser)
+### Comparison
 
-`st-acp` is an [ACP](https://agentclientprotocol.com) server that ships with the package. It runs [pi-acp](https://github.com/svkozak/pi-acp) with `PI_ACP_PI_COMMAND` set to this package's `st`, so every session loads the st extension, bundled skills, MCP servers, and the `pds` / `smalltalkci` tools. st overrides any `PI_ACP_PI_COMMAND` already set in the environment.
+| | Standalone `st` command | Extension for an existing Pi |
+|---|---|---|
+| Install | `npm install -g @mumez/st` | `pi install npm:@mumez/st` |
+| Pi | Installed along with st | The `pi` you already have |
+| Run in the terminal | `st` | `pi` |
+| Connect an editor (ACP) | `st-acp` | Separately installable as `pi-acp` |
 
-Zed (`settings.json`):
+### Migrating from GitHub Packages
 
-```json
-"agent_servers": {
-  "st": {
-    "type": "custom",
-    "command": "st-acp",
-    "args": [],
-    "env": {}
-  }
-}
-```
-
-Other ACP clients such as pharo-agentic-browser: register `st-acp` (no arguments) as the agent command. If the client does not inherit your shell `PATH`, use the absolute path printed by `which st-acp`.
-
-Equivalent setup with a separately installed `pi-acp`: `"command": "pi-acp"` with `"env": { "PI_ACP_PI_COMMAND": "st" }`, provided `st` is on `PATH`.
-
-pi-acp does not pass `--model`, so the model comes from your Pi settings (`~/.pi/agent/settings.json`).
-
-#### Slash commands over ACP
-
-- The client's command list shows only pi-acp built-ins, file-based prompts, and `skill:*` commands. pi-acp does not list extension commands, so `/pds`, `/smalltalkci`, `/install-pds`, `/install-smalltalkci`, and `/update-st-skills` do not appear there.
-- You can still type them. Over ACP (Pi RPC mode), st adds the command result to the session and starts a model turn that reads the result and replies; without that turn the ACP prompt would never finish. Each such command therefore costs one model call. In the terminal `st`, they run without the model.
-- Natural-language requests ("which pds slots are running?", "run smalltalkCI") use the `pds` / `smalltalkci` tools and behave the same in both.
-- The progress line, the `[slotN]` footer, and the welcome header appear only in the terminal.
+Releases up to v0.2.1 were published privately on GitHub Packages. From v0.2.2, `@mumez/st` is a public package on npmjs and needs no token. If your `~/.npmrc` still has `@mumez:registry=https://npm.pkg.github.com`, remove that line (and the matching `//npm.pkg.github.com/:_authToken=...` line), then reinstall.
 
 ## Check the installation
 
@@ -103,6 +95,59 @@ If you installed st with `pi install`, use `pi -p --st-version`. `pi --version` 
 | `smalltalkCiImage` | Image smalltalkCI uses when `-s` is omitted |
 
 The doctor does not connect to the MCP servers or run the tools, so a missing `uv` or a stopped image does not show up here.
+
+## Usage
+
+### In the terminal
+
+With the standalone command:
+
+```bash
+st                                # interactive session with the st welcome header
+st -p "explain this package"      # run one prompt in print mode
+```
+
+With the extension, run `pi` as usual. The st welcome header is shown only by `st`.
+
+`st` accepts every Pi flag and argument.
+
+> **Note:** `st --help` and other command output come from Pi, so their examples and hints say `pi`. Read `pi` as `st`: for example, where they say `pi install <source>`, run `st install <source>`.
+
+Pi's subcommands also work: `st install`, `remove` (`uninstall`), `update`, `list`, `config`, `auth`, and `mcp`.
+
+- They run as plain Pi commands on your Pi configuration (`~/.pi/agent`, or `.pi/` in the project with `-l`), so changes also apply to `pi`.
+- What st bundles is not part of that configuration, so `st list` and `st mcp list` do not show it. Use `st --st-doctor` instead.
+- `st update` does not update Pi itself, because that would install a separate global Pi instead of updating the one st uses. [Update st with npm](#standalone-st-command) instead. `st update --extensions`, `--models`, and `st update <source>` work as in Pi.
+
+### From an editor or another ACP client
+
+`st-acp` is an [ACP](https://agentclientprotocol.com) server that comes with the [standalone installation](#standalone-st-command). It runs [pi-acp](https://github.com/svkozak/pi-acp) with `PI_ACP_PI_COMMAND` set to this package's `st`, so every session loads the st extension, bundled skills, MCP servers, and the `pds` / `smalltalkci` tools. st overrides any `PI_ACP_PI_COMMAND` already set in the environment.
+
+Zed (`settings.json`):
+
+```json
+"agent_servers": {
+  "st": {
+    "type": "custom",
+    "command": "st-acp",
+    "args": [],
+    "env": {}
+  }
+}
+```
+
+Other ACP clients such as pharo-agentic-browser: register `st-acp` (no arguments) as the agent command. If the client does not inherit your shell `PATH`, use the absolute path printed by `which st-acp`.
+
+If you installed st as a Pi extension, `st-acp` is not available. Install [pi-acp](https://github.com/svkozak/pi-acp) yourself (`npm install -g pi-acp`) and register `pi-acp` as the agent command. It runs your `pi`, which loads the st extension.
+
+pi-acp does not pass `--model`, so the model comes from your Pi settings (`~/.pi/agent/settings.json`).
+
+#### Slash commands over ACP
+
+- The client's command list shows only pi-acp built-ins, file-based prompts, and `skill:*` commands. pi-acp does not list extension commands, so `/pds`, `/smalltalkci`, `/install-pds`, `/install-smalltalkci`, and `/update-st-skills` do not appear there.
+- You can still type them. Over ACP (Pi RPC mode), st adds the command result to the session and starts a model turn that reads the result and replies; without that turn the ACP prompt would never finish. Each such command therefore costs one model call. In the terminal `st`, they run without the model.
+- Natural-language requests ("which pds slots are running?", "run smalltalkCI") use the `pds` / `smalltalkci` tools and behave the same in both.
+- The progress line, the `[slotN]` footer, and the welcome header appear only in the terminal.
 
 ## pharo-dev-spaces and smalltalkCI
 
@@ -199,7 +244,7 @@ node dist/cli.js --version
 
 `npm run smoke` (`scripts/drive-doctor.mjs`) runs `st --st-doctor` with a temporary `HOME`, Pi agent directory, and workspace, then checks every report field. It fails if the real `~/.pi` changes during the run. To check an installed package instead of the repo build, pass `--cli <prefix>/lib/node_modules/@mumez/st/dist/cli.js`. Add `--keep` to keep the sandbox for inspection.
 
-Refresh the pinned skills (requires `gh` with `gh skill`). The release tags are set in [`skill-pins.env`](./skill-pins.env) (`SMALLTALK_DEV_PLUGIN_PIN`, `PDS_SKILL_PIN`, `METEOR_SCOPE_SKILL_PIN`); bump a tag there, then run:
+Refresh the pinned skills (requires `gh` 2.90.0 or later and `python3`). The release tags are set in [`skill-pins.env`](./skill-pins.env) (`SMALLTALK_DEV_PLUGIN_PIN`, `PDS_SKILL_PIN`, `METEOR_SCOPE_SKILL_PIN`); bump a tag there, then run:
 
 ```bash
 npm run sync-skills
