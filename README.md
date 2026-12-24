@@ -13,11 +13,26 @@ Release notes: [CHANGES.md](./CHANGES.md).
 
 ## Requirements
 
-- Node.js **22.19 or later**
-- [`uv`](https://docs.astral.sh/uv/) on `PATH`. st starts the MCP servers with `uvx`.
-- `git` for `/install-pds` and `/install-smalltalkci`
+- `node`, `uv` and `git` on `PATH` 
+  - [Node.js](https://nodejs.org/) **22.19 or later**
+  - [uv](https://docs.astral.sh/uv/): st starts the MCP servers with `uvx` and runs `pds` with `uv run`.
+  - [git](https://git-scm.com/): MCP servers fetched from GitHub, and `/install-pds` and `/install-smalltalkci` clone with it.
 - A running Pharo image with [Smalltalk Interop Server](https://github.com/mumez/smalltalk-interop-mcp-server) for in-image tools (default port `8086`, override with `SIS_PORT`)
 - A Pi model provider (API key or `pi auth login`). st uses your normal Pi model settings.
+
+Needed only for some features:
+
+- [GitHub CLI (`gh`)](https://cli.github.com) **2.90.0 or later** (the first release with `gh skill`), logged in with `gh auth login` or `GH_TOKEN`, for `/update-st-skills`
+- `bash`, `curl`, and `unzip` for `pds setup-plain` and `smalltalkci`, which download Pharo images and VMs
+
+### Supported platforms
+
+Linux, macOS, and Windows (WSL).
+
+Native Windows is not fully supported, because these features do not work there:
+
+- [pharo-dev-spaces](https://github.com/mumez/pharo-dev-spaces): the `pds` tool, `/pds`, and slots
+- [AgenticBrowser](https://github.com/mumez/pharo-agentic-browser)
 
 ## Migrating from GitHub Packages
 
@@ -199,7 +214,7 @@ node dist/cli.js --version
 
 `npm run smoke` (`scripts/drive-doctor.mjs`) runs `st --st-doctor` with a temporary `HOME`, Pi agent directory, and workspace, then checks every report field. It fails if the real `~/.pi` changes during the run. To check an installed package instead of the repo build, pass `--cli <prefix>/lib/node_modules/@mumez/st/dist/cli.js`. Add `--keep` to keep the sandbox for inspection.
 
-Refresh the pinned skills (requires `gh` with `gh skill`). The release tags are set in [`skill-pins.env`](./skill-pins.env) (`SMALLTALK_DEV_PLUGIN_PIN`, `PDS_SKILL_PIN`, `METEOR_SCOPE_SKILL_PIN`); bump a tag there, then run:
+Refresh the pinned skills (requires `gh` 2.90.0 or later and `python3`). The release tags are set in [`skill-pins.env`](./skill-pins.env) (`SMALLTALK_DEV_PLUGIN_PIN`, `PDS_SKILL_PIN`, `METEOR_SCOPE_SKILL_PIN`); bump a tag there, then run:
 
 ```bash
 npm run sync-skills
