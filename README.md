@@ -1,8 +1,8 @@
 # @mumez/st
 
-A ready-to-use coding agent for Smalltalk (Pharo / Squeak), built on [Pi](https://github.com/earendil-works/pi-mono) as a thin layer rather than a fork.
+A ready-to-use coding agent for Smalltalk (Pharo / Squeak), built on [Pi](https://github.com/earendil-works/pi-mono).
 
-You get the following without adding MCP servers or plugins yourself:
+You can get the following smalltalk development features without having to add each component yourself.
 
 - **Skills**: copies of the [smalltalk-dev-plugin](https://github.com/mumez/smalltalk-dev-plugin) skills (Tonel editing, import/export, lint, test, debugging, …), the [pharo-dev-spaces](https://github.com/mumez/pharo-dev-spaces) skill, and the [meteor-scope](https://github.com/mumez/MeteorScope) skill, each pinned to a release tag.
 - **MCP servers**: [smalltalk-interop](https://github.com/mumez/smalltalk-interop-mcp-server) (talks to a running image) and [smalltalk-validator](https://github.com/mumez/smalltalk-validator-mcp-server) (Tonel syntax and lint).
