@@ -2,6 +2,8 @@
 
 A ready-to-use coding agent for Smalltalk (Pharo / Squeak), built on [Pi](https://github.com/earendil-works/pi-mono).
 
+![st welcome screen in the terminal](./docs/screenshots/st.png)
+
 You can get the following smalltalk development features without having to add each component yourself.
 
 - **Skills**: copies of the [smalltalk-dev-plugin](https://github.com/mumez/smalltalk-dev-plugin) skills (Tonel editing, import/export, lint, test, debugging, …), the [pharo-dev-spaces](https://github.com/mumez/pharo-dev-spaces) skill, and the [meteor-scope](https://github.com/mumez/MeteorScope) skill, each pinned to a release tag.
