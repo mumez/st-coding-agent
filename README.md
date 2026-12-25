@@ -19,7 +19,7 @@ Release notes: [CHANGES.md](./CHANGES.md).
   - [Node.js](https://nodejs.org/) **22.19 or later**
   - [uv](https://docs.astral.sh/uv/): st starts the MCP servers with `uvx` and runs `pds` with `uv run`.
   - [git](https://git-scm.com/): MCP servers fetched from GitHub, and `/install-pds` and `/install-smalltalkci` clone with it.
-- A running Pharo image with [Smalltalk Interop Server](https://github.com/mumez/smalltalk-interop-mcp-server) for in-image tools (default port `8086`, override with `SIS_PORT`)
+- A running Pharo / Squeak image with **Smalltalk Interop Server** ( [PharoSIS](https://github.com/mumez/PharoSmalltalkInteropServer) / [SqueakSIS](https://github.com/mumez/SqueakSmalltalkInteropServer) ) for in-image tools.
 - A Pi model provider (API key or `st auth login`; `pi auth login` if you install st as a Pi extension). st uses your normal Pi model settings.
 
 Needed only for some features:
