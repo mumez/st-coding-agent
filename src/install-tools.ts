@@ -66,7 +66,7 @@ export async function installTool(deps: InstallDeps): Promise<InstallResult> {
     return {
       ok: true,
       home: target,
-      message: `${spec.label} is already installed at ${target}. To update it, run git -C ${target} pull.${envNote(deps)}`,
+      message: `${spec.label} is already installed at ${target}. To update it, run /${spec.updateCommand}.${envNote(deps)}`,
     };
   }
 

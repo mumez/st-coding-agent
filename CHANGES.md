@@ -1,5 +1,11 @@
 # Changes
 
+## Unreleased
+
+### Features
+
+- `/update-pds` and `/update-smalltalkci` fast-forward the matching `~/.st` checkout. They refuse local changes, detached HEAD, and histories that cannot fast-forward, and they never update a checkout selected only by `PDS_HOME` or `SMALLTALK_CI_HOME`. If a valid checkout is already installed, `/install-pds` and `/install-smalltalkci` now point to these commands.
+
 ## v0.2.3
 
 ### Bundled skills

@@ -9,6 +9,7 @@ const spec: ToolHomeSpec = {
   marker: 'pyproject.toml',
   repoUrl: 'https://github.com/mumez/pharo-dev-spaces.git',
   installCommand: 'install-pds',
+  updateCommand: 'update-pds',
 };
 
 const userHome = '/home/u';
