@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
@@ -135,6 +135,21 @@ describe('updateTool', () => {
     assert.match(result.message, /not a git repository/);
   });
 
+  it('refuses a marker directory that only sits inside an enclosing git repository', async () => {
+    const { userHome, target, deps } = setup({ clone: false, markerOnly: true });
+    git(userHome, ['init', '-b', 'main']);
+    writeFileSync(join(userHome, 'README'), 'dotfiles\n');
+    git(userHome, ['add', 'README']);
+    git(userHome, ['commit', '-m', 'dotfiles']);
+    const outer = head(userHome);
+    const result = await updateTool(deps);
+    assert.equal(result.ok, false);
+    assert.equal(result.home, target);
+    assert.equal(result.updated, false);
+    assert.equal(head(userHome), outer);
+    assert.match(result.message, /not a git repository/);
+  });
+
   it('reports that a shallow checkout is already up to date', async () => {
     const { target, deps } = setup();
     const before = head(target);
@@ -223,6 +238,21 @@ describe('updateTool', () => {
     assert.match(result.message, /PDS_HOME=/);
     assert.match(result.message, /st uses that checkout/);
     assert.match(result.message, /updates .* only/);
+  });
+
+  it('reports updated when merge moved HEAD but the marker disappeared', async () => {
+    const { target, origin, deps } = setup({ shallow: false });
+    publish(origin.seed, 'name = "pds-gone"\n');
+    const real = deps.run;
+    deps.run = async (argv, options) => {
+      const result = await real(argv, options);
+      if (argv.includes('merge')) unlinkSync(join(target, spec.marker));
+      return result;
+    };
+    const result = await updateTool(deps);
+    assert.equal(result.ok, false);
+    assert.equal(result.updated, true);
+    assert.match(result.message, /no pyproject\.toml/);
   });
 
   it('uses a long timeout for fetch', async () => {

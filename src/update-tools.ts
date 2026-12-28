@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 import { defaultToolHome, isToolHome, resolveToolHome, type ToolHomeSpec } from './homes.js';
@@ -7,15 +7,17 @@ import { type RunFn, runCommand } from './run-command.js';
 import { isProblem, type Problem, splitCommandLine } from './slash-commands.js';
 import { registerToolCommand } from './tool-command.js';
 
-export const GIT_TIMEOUT_MS = 30_000;
+const GIT_TIMEOUT_MS = 30_000;
 export const FETCH_TIMEOUT_MS = 600_000;
 
 export type UpdateFs = {
   exists: (path: string) => boolean;
+  realpath: (path: string) => string;
 };
 
 export const nodeUpdateFs: UpdateFs = {
   exists: existsSync,
+  realpath: realpathSync,
 };
 
 export type UpdateDeps = {
@@ -56,8 +58,16 @@ function envNote(deps: UpdateDeps, target: string): string {
   return ` Note: ${deps.spec.envVar}=${value} is set; it takes precedence when it points to a valid checkout.`;
 }
 
-function fail(home: string | null, message: string): UpdateResult {
-  return { ok: false, home, updated: false, message };
+function fail(home: string | null, message: string, updated = false): UpdateResult {
+  return { ok: false, home, updated, message };
+}
+
+function samePath(fs: UpdateFs, left: string, right: string): boolean {
+  try {
+    return fs.realpath(left) === fs.realpath(right);
+  } catch {
+    return false;
+  }
 }
 
 function gitArgv(target: string, args: string[]): string[] {
@@ -100,8 +110,10 @@ export async function updateTool(deps: UpdateDeps): Promise<UpdateResult> {
     );
   }
 
-  const inside = await git(deps, target, ['rev-parse', '--is-inside-work-tree'], GIT_TIMEOUT_MS);
-  if (inside.exitCode !== 0 || inside.stdout.trim() !== 'true') {
+  // `--is-inside-work-tree` is true for any enclosing repo (for example a git-tracked $HOME).
+  // Require the checkout root itself so fetch/merge cannot move that outer repository.
+  const top = await git(deps, target, ['rev-parse', '--show-toplevel'], GIT_TIMEOUT_MS);
+  if (top.exitCode !== 0 || !samePath(fs, top.stdout.trim(), target)) {
     return fail(
       target,
       `${target} is a ${spec.label} checkout but not a git repository. Update it yourself, or move it away and run /${spec.installCommand}.${note}`,
@@ -157,18 +169,19 @@ export async function updateTool(deps: UpdateDeps): Promise<UpdateResult> {
     );
   }
 
-  if (!isToolHome(target, spec, fs.exists)) {
-    return fail(target, `Update finished, but ${target} has no ${spec.marker}.${note}`);
-  }
-
   const after = await git(deps, target, ['rev-parse', 'HEAD'], GIT_TIMEOUT_MS);
   if (after.exitCode !== 0) return gitFailed(target, ['rev-parse', 'HEAD'], after);
   const afterShort = await git(deps, target, ['rev-parse', '--short', 'HEAD'], GIT_TIMEOUT_MS);
   if (afterShort.exitCode !== 0) {
     return gitFailed(target, ['rev-parse', '--short', 'HEAD'], afterShort);
   }
+  const updated = before.stdout.trim() !== after.stdout.trim();
 
-  if (before.stdout.trim() === after.stdout.trim()) {
+  if (!isToolHome(target, spec, fs.exists)) {
+    return fail(target, `Update finished, but ${target} has no ${spec.marker}.${note}`, updated);
+  }
+
+  if (!updated) {
     return {
       ok: true,
       home: target,
