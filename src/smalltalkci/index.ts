@@ -8,6 +8,7 @@ import { toolUpdateProgressSink, withProgress } from '../progress.js';
 import { runCommand } from '../run-command.js';
 import { loadStSettings, resolveSmalltalkCiImage, stSettingsPath } from '../settings.js';
 import { registerToolCommand } from '../tool-command.js';
+import { registerUpdateCommand } from '../update-tools.js';
 import { findWorkspaceMarkers } from '../workspace.js';
 import { SMALLTALK_CI_COMMAND_USAGE, smalltalkCiCommandRequest } from './command.js';
 import { SMALLTALK_CI_HOME_SPEC } from './home.js';
@@ -38,7 +39,7 @@ function execute(
   });
 }
 
-/** Register the `smalltalkci` tool, `/smalltalkci`, and `/install-smalltalkci`. */
+/** Register the `smalltalkci` tool, `/smalltalkci`, `/install-smalltalkci`, and `/update-smalltalkci`. */
 export function registerSmalltalkCi(pi: ExtensionAPI): void {
   pi.registerTool({
     name: 'smalltalkci',
@@ -72,4 +73,5 @@ export function registerSmalltalkCi(pi: ExtensionAPI): void {
   });
 
   registerInstallCommand(pi, SMALLTALK_CI_HOME_SPEC);
+  registerUpdateCommand(pi, SMALLTALK_CI_HOME_SPEC);
 }

@@ -14,6 +14,7 @@ const spec: ToolHomeSpec = {
   marker: 'bin/smalltalkci',
   repoUrl: 'https://github.com/hpi-swa/smalltalkCI.git',
   installCommand: 'install-smalltalkci',
+  updateCommand: 'update-smalltalkci',
 };
 
 /** Fake git: `git clone ... <target>` creates the marker unless told to fail. */
@@ -77,7 +78,7 @@ describe('installTool', () => {
     assert.equal(result.ok, true);
     assert.equal(runs.length, 0);
     assert.match(result.message, /already installed/);
-    assert.match(result.message, /git -C .* pull/);
+    assert.match(result.message, /\/update-smalltalkci/);
   });
 
   it('clones into an existing empty directory without asking', async () => {

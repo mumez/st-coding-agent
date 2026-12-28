@@ -12,6 +12,8 @@ export type ToolHomeSpec = {
   repoUrl: string;
   /** Slash command (without `/`) that installs the tool. */
   installCommand: string;
+  /** Slash command (without `/`) that fast-forwards the `~/.st` checkout. */
+  updateCommand: string;
 };
 
 export type HomeResolution = { home: string; source: 'env' | 'default' } | { problem: string };

@@ -29,6 +29,7 @@ src/                     TypeScript sources, compiled to dist/. Unit tests sit n
   pds/, smalltalkci/     one directory per feature: index.ts (register), tool.ts (runner), command.ts (slash parsing), home.ts (home spec)
   tool-command.ts        shared slash-command → tool runner (RPC triggerTurn handling, progress)
   install-tools.ts       shared git-clone installer and /install-* registration
+  update-tools.ts        shared ~/.st fast-forward updater and /update-* registration
   homes.ts, settings.ts  env → ~/.st home resolution; ~/.st/settings.json and image precedence
   workspace.ts           pds.json / .smalltalk.ston discovery and prompt paragraph
   doctor.ts              --st-doctor report
