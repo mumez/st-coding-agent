@@ -7,4 +7,5 @@ export const PDS_HOME_SPEC: ToolHomeSpec = {
   marker: 'pyproject.toml',
   repoUrl: 'https://github.com/mumez/pharo-dev-spaces.git',
   installCommand: 'install-pds',
+  updateCommand: 'update-pds',
 };

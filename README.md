@@ -18,7 +18,7 @@ Release notes: [CHANGES.md](./CHANGES.md).
 - `node`, `uv` and `git` on `PATH` 
   - [Node.js](https://nodejs.org/) **22.19 or later**
   - [uv](https://docs.astral.sh/uv/): st starts the MCP servers with `uvx` and runs `pds` with `uv run`.
-  - [git](https://git-scm.com/): MCP servers fetched from GitHub, and `/install-pds` and `/install-smalltalkci` clone with it.
+  - [git](https://git-scm.com/): MCP servers fetched from GitHub, and `/install-pds`, `/install-smalltalkci`, `/update-pds`, and `/update-smalltalkci` use it.
 - A running Pharo / Squeak image with **Smalltalk Interop Server** ( [PharoSIS](https://github.com/mumez/PharoSmalltalkInteropServer) / [SqueakSIS](https://github.com/mumez/SqueakSmalltalkInteropServer) ) for in-image tools.
 - A Pi model provider (API key or `st auth login`; `pi auth login` if you install st as a Pi extension). st uses your normal Pi model settings.
 
@@ -144,7 +144,7 @@ pi-acp does not pass `--model`, so the model comes from your Pi settings (`~/.pi
 
 #### Slash commands over ACP
 
-- The client's command list shows only pi-acp built-ins, file-based prompts, and `skill:*` commands. pi-acp does not list extension commands, so `/pds`, `/smalltalkci`, `/install-pds`, `/install-smalltalkci`, and `/update-st-skills` do not appear there.
+- The client's command list shows only pi-acp built-ins, file-based prompts, and `skill:*` commands. pi-acp does not list extension commands, so `/pds`, `/smalltalkci`, `/install-pds`, `/install-smalltalkci`, `/update-pds`, `/update-smalltalkci`, and `/update-st-skills` do not appear there.
 - You can still type them. Over ACP (Pi RPC mode), st adds the command result to the session and starts a model turn that reads the result and replies; without that turn the ACP prompt would never finish. Each such command therefore costs one model call. In the terminal `st`, they run without the model.
 - Natural-language requests ("which pds slots are running?", "run smalltalkCI") use the `pds` / `smalltalkci` tools and behave the same in both.
 - The progress line, the `[slotN]` footer, and the welcome header appear only in the terminal.
@@ -158,7 +158,9 @@ Neither tool is bundled. st finds each checkout this way:
 | pharo-dev-spaces | `PDS_HOME` → `~/.st/pharo-dev-spaces` | `/install-pds` |
 | smalltalkCI | `SMALLTALK_CI_HOME` → `~/.st/smalltalkCI` | `/install-smalltalkci` |
 
-The install commands shallow-clone the upstream repository into `~/.st/…`. If a valid checkout is already there, they leave it alone and tell you how to update it with `git pull`. If something else is in the way, they ask before moving it aside to a `.bak-<timestamp>` directory, and nothing is deleted. An environment variable is used only if it is an absolute path to a valid checkout.
+The install commands shallow-clone the upstream repository into `~/.st/…`. If a valid checkout is already there, they leave it alone and tell you to run `/update-pds` or `/update-smalltalkci`. If something else is in the way, they ask before moving it aside to a `.bak-<timestamp>` directory, and nothing is deleted. An environment variable is used only if it is an absolute path to a valid checkout.
+
+`/update-pds` and `/update-smalltalkci` fast-forward only the matching `~/.st` checkout. They fetch the current branch from `origin` and merge with `--ff-only`. A shallow clone stays shallow; a full clone stays full. They refuse a dirty tree, untracked files, detached HEAD, a missing `origin`, or a history that cannot fast-forward, and they never reset, force-update, or delete. If `PDS_HOME` or `SMALLTALK_CI_HOME` points at a different valid checkout, st keeps using that checkout and the update command still only touches `~/.st`. These are slash commands only, not model tools.
 
 ### Commands
 
@@ -167,6 +169,7 @@ The install commands shallow-clone the upstream repository into `~/.st/…`. If 
 | `/pds <args…> [--connect-slot N]` | Run `pds` without the model. With `--connect-slot N`, st waits for that slot's SIS port and points `smalltalk-interop` at it, and the footer shows `[slotN]`. With a [default slot](#default-slot-pds-contextjson), `/pds up`, `/pds gui`, `/pds down`, `/pds status`, and `/pds reset` act on that slot; `up` and `gui` also connect to it. |
 | `/smalltalkci [-s <image>] [<path/.smalltalk.ston>]` | Run smalltalkCI. Without a path, st uses the workspace's `.smalltalk.ston` if exactly one was found. |
 | `/install-pds`, `/install-smalltalkci` | Clone the tool into `~/.st`. |
+| `/update-pds`, `/update-smalltalkci` | Fast-forward the matching `~/.st` checkout. |
 
 Examples:
 

@@ -10,6 +10,7 @@ import { toolUpdateProgressSink, withProgress } from '../progress.js';
 import { type RunFn, runCommand } from '../run-command.js';
 import { isProblem } from '../slash-commands.js';
 import { registerToolCommand } from '../tool-command.js';
+import { registerUpdateCommand } from '../update-tools.js';
 import { PDS_CONTEXT_FILE } from '../workspace.js';
 import { pdsCommandRequestWithDefault } from './command.js';
 import {
@@ -94,7 +95,7 @@ function withWarning(result: PdsResult, warning: string): PdsResult {
   return { ...result, content: [{ type: 'text', text }, ...rest] };
 }
 
-/** Register the `pds` tool, `/pds`, and `/install-pds`. */
+/** Register the `pds` tool, `/pds`, `/install-pds`, and `/update-pds`. */
 export function registerPds(pi: ExtensionAPI, options: RegisterPdsOptions): PdsSession {
   const run = options.run ?? runCommand;
   const pdsHome = options.pdsHome ?? defaultPdsHome;
@@ -206,6 +207,7 @@ export function registerPds(pi: ExtensionAPI, options: RegisterPdsOptions): PdsS
   });
 
   registerInstallCommand(pi, PDS_HOME_SPEC);
+  registerUpdateCommand(pi, PDS_HOME_SPEC);
 
   return {
     startFromWorkspace(ctx, pdsContextPath) {
