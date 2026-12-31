@@ -145,7 +145,7 @@ pi-acp does not pass `--model`, so the model comes from your Pi settings (`~/.pi
 #### Slash commands over ACP
 
 - The client's command list shows only pi-acp built-ins, file-based prompts, and `skill:*` commands. pi-acp does not list extension commands, so `/pds`, `/smalltalkci`, `/install-pds`, `/install-smalltalkci`, `/update-pds`, `/update-smalltalkci`, and `/update-st-skills` do not appear there.
-- You can still type them. Over ACP (Pi RPC mode), st adds the command result to the session and starts a model turn that reads the result and replies; without that turn the ACP prompt would never finish. Each such command therefore costs one model call. In the terminal `st`, they run without the model.
+- You can still type them. Over ACP (Pi RPC mode), st adds the command result to the session and starts a LLM turn that reads the result and replies; without that turn the ACP prompt would never finish. Each such command therefore costs one LLM call. In the terminal `st`, they run without the LLM.
 - Natural-language requests ("which pds slots are running?", "run smalltalkCI") use the `pds` / `smalltalkci` tools and behave the same in both.
 - The progress line, the `[slotN]` footer, and the welcome header appear only in the terminal.
 
@@ -166,7 +166,7 @@ The install commands shallow-clone the upstream repository into `~/.st/…`. If 
 
 | Command | Behavior |
 |---|---|
-| `/pds <args…> [--connect-slot N]` | Run `pds` without the model. With `--connect-slot N`, st waits for that slot's SIS port and points `smalltalk-interop` at it, and the footer shows `[slotN]`. With a [default slot](#default-slot-pds-contextjson), `/pds up`, `/pds gui`, `/pds down`, `/pds status`, and `/pds reset` act on that slot; `up` and `gui` also connect to it. |
+| `/pds <args…> [--connect-slot N]` | Run `pds`. With `--connect-slot N`, st waits for that slot's SIS port and points `smalltalk-interop` at it, and the footer shows `[slotN]`. With a [default slot](#default-slot-pds-contextjson), `/pds up`, `/pds gui`, `/pds down`, `/pds status`, and `/pds reset` act on that slot; `up` and `gui` also connect to it. |
 | `/smalltalkci [-s <image>] [<path/.smalltalk.ston>]` | Run smalltalkCI. Without a path, st uses the workspace's `.smalltalk.ston` if exactly one was found. |
 | `/install-pds`, `/install-smalltalkci` | Clone the tool into `~/.st`. |
 | `/update-pds`, `/update-smalltalkci` | Fast-forward the matching `~/.st` checkout. |
